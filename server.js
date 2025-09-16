@@ -1,0 +1,118 @@
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const admin = require('firebase-admin');
+
+// --- Firebase Admin SDK Setup ---
+const serviceAccount = require('./serviceAccountKey.json');
+
+// Initialize app only if it hasn't been initialized yet
+if (!admin.apps.length) {
+    admin.initializeApp({
+      credential: admin.credential.cert(serviceAccount)
+    });
+}
+
+const db = admin.firestore();
+const app = express();
+const port = 3000;
+
+// --- API Keys ---
+const WEATHER_API_KEY = "393b95f259b76cc04d3e799ea3d371f0";
+
+// --- Middleware ---
+app.use(cors());
+app.use(express.json());
+app.use(express.static(path.join(__dirname, '../frontend')));
+
+// --- Auth Middleware ---
+const verifyToken = async (req, res, next) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(403).send('Unauthorized');
+    }
+    const idToken = authHeader.split('Bearer ')[1];
+    try {
+        const decodedToken = await admin.auth().verifyIdToken(idToken);
+        req.user = decodedToken;
+        next();
+    } catch (error) {
+        return res.status(403).send('Unauthorized');
+    }
+};
+
+// --- API Routes ---
+
+// GET Crop Data
+app.get('/api/crops/:state', async (req, res) => {
+    const state = req.params.state;
+    try {
+        const snapshot = await db.collection('crops').where('state', '==', state).get();
+        const crops = [];
+        snapshot.forEach(doc => {
+            crops.push({ id: doc.id, ...doc.data() });
+        });
+        res.json(crops);
+    } catch (error) {
+        console.error("Error fetching crop data:", error);
+        res.status(500).send("Server error");
+    }
+});
+
+// GET Weather Data (Corrected)
+app.get('/api/weather/:city', async (req, res) => {
+    const city = req.params.city;
+    // This check is now corrected to only fail if the key is a placeholder
+    if (!WEATHER_API_KEY || WEATHER_API_KEY === "YOUR_OPENWEATHERMAP_API_KEY") {
+        return res.status(500).json({ error: "Weather API key is not configured on the server." });
+    }
+    const url = `https://api.openweathermap.org/data/2.5/forecast?q=${city},IN&appid=${WEATHER_API_KEY}&units=metric`;
+    try {
+        // Modern Node.js has fetch built-in, no need for node-fetch
+        const weatherResponse = await fetch(url);
+        const weatherData = await weatherResponse.json();
+        
+        if (weatherData.cod !== "200") {
+            const errorMessage = weatherData.message || `Could not find weather for city: ${city}. Please check spelling.`;
+            return res.status(404).json({ error: errorMessage });
+        }
+        res.json(weatherData);
+    } catch (error) {
+        console.error("Error fetching weather data:", error);
+        res.status(500).send("Server error while fetching weather.");
+    }
+});
+
+// Protected User Data Routes
+app.post('/api/user/results', verifyToken, async (req, res) => {
+    const userId = req.user.uid;
+    const resultData = req.body;
+    try {
+        const docRef = await db.collection('userResults').doc(userId).collection('results').add(resultData);
+        res.status(201).send({ id: docRef.id });
+    } catch (error) {
+        console.error("Error saving user results:", error);
+        res.status(500).send('Failed to save result.');
+    }
+});
+
+app.get('/api/user/results', verifyToken, async (req, res) => {
+    const userId = req.user.uid;
+    try {
+        const snapshot = await db.collection('userResults').doc(userId).collection('results').orderBy('timestamp', 'desc').get();
+        const results = [];
+        snapshot.forEach(doc => {
+            results.push({ id: doc.id, data: doc.data() });
+        });
+        res.json(results);
+    } catch (error) {
+        console.error("Error fetching user results:", error);
+        res.status(500).send('Failed to fetch results.');
+    }
+});
+
+// --- Start the Server ---
+app.listen(port, () => {
+    console.log(`Server is running at http://localhost:${port}`);
+});
+
