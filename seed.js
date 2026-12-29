@@ -1,13 +1,6 @@
 const admin = require('firebase-admin');
 
-// --- Firebase Admin SDK Setup ---
-// This script uses the same service account key as your server
-const serviceAccount = require('./serviceAccountKey.json');
-
-admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount)
-});
-
+require('./firebase')();
 const db = admin.firestore();
 
 // --- The Complete Crop Database for India (with INR prices and more variety including fruits) ---
