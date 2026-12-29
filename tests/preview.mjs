@@ -20,6 +20,7 @@ for(const [state,crops] of Object.entries(data)){
     }
 }
 class Element{
+    setAttribute(key,value){this[key]=value}
     reportValidity(){return true}
     value=''; style={}; textContent=''; children=[]; events={};
     classList={add(){},remove(){},toggle(){},contains(){return true}};
@@ -110,3 +111,20 @@ ids.languageSelector.events.change();
 assert(cards.children[0].text().includes(translations.te.net));
 assert(!cards.text().includes('undefined'));
 console.log('Budget edits preserved across ranking and language changes');
+const grids=()=>cards.children.flatMap(card=>card.children.filter(e=>e.className==='grid scenarios'));
+assert(grids().length>0);
+for(const [code,t] of Object.entries(translations)){
+    ids.languageSelector.value=code;
+    ids.languageSelector.events.change();
+    assert(cards.text().includes(t.custom+' · '+t.price));
+    for(const i of [2,1,0]){
+        grids()[0].children[i].events.click();
+        assert.equal(ids.scenario.value,String(i));
+        for(const grid of grids()){
+            assert.equal(grid.children.filter(e=>e['aria-pressed']==='true').length,1);
+            assert.equal(grid.children[i]['aria-pressed'],'true');
+            assert(grid.children[i].text().includes('₹'));
+        }
+    }
+}
+console.log('Rainfall cards update the shared scenario in all languages.');

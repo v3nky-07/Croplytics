@@ -72,8 +72,15 @@ label+input,label+select,label input,label select{display:block;margin-top:7px;f
 .crop strong,.positive{color:var(--pine);font-size:17px;font-weight:700}
 .ai{font-size:14px;color:#534679;background:#f3f1fa;padding:9px 12px;border-radius:12px;margin-top:10px}
 .crop .grid{gap:7px;margin:14px 0;text-align:center;align-items:stretch}
-.crop .grid>div{background:var(--fog);border-radius:12px;padding:12px 6px}
-.crop .grid>.bg-green-100{background:#e8f3d9;box-shadow:inset 0 0 0 1px #6d954e;color:#16462c}
+.rain-choice{display:grid;gap:3px;align-content:start;overflow-wrap:anywhere;padding:12px 5px;
+  background:var(--fog);color:var(--ink);border:1px solid var(--line);font-size:14px;font-weight:400}
+.rain-choice:hover{background:#e2efd8}
+.rain-choice:focus-visible{outline:3px solid #98631b;outline-offset:3px}
+.rain-choice[aria-pressed=true]{background:var(--pine);color:white;border-color:var(--pine)}
+.rain-choice[aria-pressed=true] b:first-child::before{content:'✓ '}
+.rain-choice b:last-child{border-top:1px solid #839f935c;margin-top:4px;padding-top:5px}
+.rain-delta{font-size:14px;margin:10px 0;color:var(--ink)}
+@media(max-width:480px){.rain-choice{font-size:12px;padding:10px 3px}}
 .balance{background:#fbf6e9;padding:14px 16px;border-radius:12px;margin:14px 0;font-size:14px}
 summary{font-size:14px;font-weight:600;margin-top:12px}
 .budget{grid-template-columns:1fr 1fr}

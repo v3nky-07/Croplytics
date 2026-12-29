@@ -287,12 +287,26 @@ import {estimate} from './estimate.js';
                 if(Number.isFinite(model.tree))put(card,'div',t.tree+' · '+fmt(model.tree*area)+' '+t.ton,'ai');
                 put(card,'small',t.model+' · '+t.states[inputs.state]+' · '+fmt(model.end,0).replace(/[,،]/g,''));
                 put(card,'small',t.range+' · '+model.spread.map(x=>fmt(x*area)).join('–')+' '+t.ton);
-                const grid=put(card,'div','','mt-3 grid grid-cols-1 sm:grid-cols-3 gap-1 text-center text-sm');
+                const grid=put(card,'div','','grid scenarios');
+                grid.setAttribute('role','group');
+                grid.setAttribute('aria-label',label(crop.name)+' · '+t.modeled+' · '+t.total_revenue);
                 ['dry','normal','wet'].forEach((key,i)=>{
-                    const cell=put(grid,'div','',i===inputs.scenario?'rounded-lg p-2 bg-green-100 text-green-900':'rounded-lg p-2 bg-gray-50');
+                    const cell=put(grid,'button','','rain-choice');
+                    cell.type='button';
+                    cell.id='scenario-'+index+'-'+i;
+                    cell.setAttribute('aria-pressed',String(i===inputs.scenario));
                     put(cell,'b',t[key]);
-                    put(cell,'div',fmt(rec.annual[i])+' '+t.mm);
-                    put(cell,'div',fmt(rec.yields[i])+' '+t.ton);
+                    put(cell,'span',fmt(rec.annual[i])+' '+t.mm);
+                    put(cell,'span',fmt(rec.yields[i])+' '+t.ton);
+                    put(cell,'b','₹'+fmt(Math.round(rec.yields[i]*rec.price),0));
+                    cell.addEventListener('click',()=>{
+                        if(i===inputs.scenario || !irrigation.reportValidity())return;
+                        scenario.value=String(i);
+                        refresh();
+                        // A change in rainfall can reorder crops. Follow the same crop.
+                        const next=currentAnalysisData.analysis.recommendations.findIndex(r=>r.crop.name===crop.name);
+                        byId('scenario-'+next+'-'+i)?.focus();
+                    });
                 });
             } else put(card,'small',t.fixed,'text-amber-800');
             planCard(card,rec,inputs);
@@ -340,7 +354,10 @@ import {estimate} from './estimate.js';
         const t=tr(),w=rec.water;
         if(rec.yields){
             const change=rec.totalYield-rec.yields[1];
-            put(card,'p',t.delta+' · '+(change>0?'+':'')+fmt(change,3)+' '+t.ton,'text-sm my-2');
+            const difference=rec.totalRevenue-Math.round(rec.yields[1]*rec.price);
+            const sign=difference<0?'−':difference>0?'+':'';
+            put(card,'p',t.delta+' · '+(change>0?'+':'')+fmt(change,3)+' '+t.ton+
+                ' · '+t.total_revenue+' '+sign+'₹'+fmt(Math.abs(difference),0),'rain-delta');
         }
         if(w){
             const line=put(card,'section','','balance');
@@ -352,7 +369,7 @@ import {estimate} from './estimate.js';
         }else put(card,'small',t.gap+' · '+t.unknown);
         if(rec.net!==null)put(card,'p',t.net+' · ₹'+fmt(rec.net,0),rec.net<0?'negative':'positive');
         const panel=put(card,'details');
-        put(panel,'summary',t.custom+' · '+t.need+' · ₹'+fmt(rec.price)+' / '+t.ton);
+        put(panel,'summary',t.custom+' · '+t.price+' · ₹'+fmt(rec.price));
         const form=put(panel,'form','','budget');
         function field(title,value,unit='₹'){
             const group=put(form,'label',title+' ('+unit+')');
