@@ -8,7 +8,7 @@ const app = express();
 const port = process.env.PORT || 3000;
 
 // --- API Keys ---
-const WEATHER_API_KEY = process.env.WEATHER_API_KEY;
+const WEATHER_API_KEY = process.env.WEATHER_API_KEY?.trim();
 
 // --- Middleware ---
 app.use(cors());
@@ -42,6 +42,8 @@ const verifyToken = async (req, res, next) => {
 
 // --- API Routes ---
 
+const cropData = require('./crop-data');
+
 // GET Crop Data
 app.get('/api/crops/:state', async (req, res) => {
     const state = req.params.state;
@@ -51,6 +53,10 @@ app.get('/api/crops/:state', async (req, res) => {
         snapshot.forEach(doc => {
             crops.push({ id: doc.id, ...doc.data() });
         });
+        if (!crops.length && Object.hasOwn(cropData, state)) {
+            res.set('X-Crop-Source', 'bundled');
+            return res.json(cropData[state]);
+        }
         res.json(crops);
     } catch (error) {
         console.error("Error fetching crop data:", error);
@@ -71,9 +77,9 @@ app.get('/api/weather/:city', async (req, res) => {
         const weatherResponse = await fetch(url);
         const weatherData = await weatherResponse.json();
         
-        if (weatherData.cod !== "200") {
+        if (String(weatherData.cod) !== "200") {
             const errorMessage = weatherData.message || `Could not find weather for city: ${city}. Please check spelling.`;
-            return res.status(404).json({ error: errorMessage });
+            return res.status(weatherResponse.status === 404 ? 404 : 502).json({ error: errorMessage });
         }
         res.json(weatherData);
     } catch (error) {

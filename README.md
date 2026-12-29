@@ -20,3 +20,5 @@ Enable Firebase email/password sign-in and Firestore. Check the deployed hostnam
 ## Verify
 
 Check the home page, /api/crops/Punjab and /api/weather/Ludhiana. Sign in, save a result and reload to verify the history. Missing Firebase configuration returns 503 for crop and user API requests. The homepage can still load.
+
+When Firestore returns no matches, the crop endpoint uses the sample records from crop-data.js and marks the response with X-Crop-Source: bundled. Weather outages disable the forecast and watering advice only.

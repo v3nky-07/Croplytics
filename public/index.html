@@ -291,18 +291,28 @@
                 dom.resultsDiv.classList.add('hidden'); 
                 dom.loader.style.display = 'flex'; 
                 try { 
-                    const [cropResponse, weatherResponse] = await Promise.all([ 
+                    const [cropResponse, weatherData] = await Promise.all([ 
                         fetch(`/api/crops/${encodeURIComponent(state)}`), 
-                        fetch(`/api/weather/${encodeURIComponent(city)}`) 
+                        fetch(`/api/weather/${encodeURIComponent(city.trim())}`, {signal: AbortSignal.timeout(8000)})
+                            .then(response => response.ok ? response.json() : null)
+                            .catch(() => null) 
                     ]); 
                     if (!cropResponse.ok) throw new Error('Could not fetch crop data.'); 
-                    if (!weatherResponse.ok) throw new Error(`Could not fetch weather data for ${city}.`); 
                     const stateCrops = await cropResponse.json(); 
-                    const weatherData = await weatherResponse.json(); 
                     if (stateCrops.length === 0) throw new Error('No crop data found for the selected state.'); 
                     const analysis = analyze(stateCrops, ph, n, p, k, acres); 
                     currentAnalysisData = { inputs: { state, ph, n, p, k, acres, city }, analysis, timestamp: new Date().toISOString() }; 
-                    displayWeather(weatherData); 
+                    if (weatherData?.list?.length) {
+                        displayWeather(weatherData);
+                    } else {
+                        dom.weatherCard.textContent = 'Weather forecast and watering advice are unavailable. Crop estimates use soil and farm inputs.';
+                    }
+                    if (cropResponse.headers.get('X-Crop-Source') === 'bundled') {
+                        const note = document.createElement('p');
+                        note.className = 'text-sm text-amber-800 mb-3';
+                        note.textContent = 'Using the project’s sample crop data. Prices and yields are illustrative.';
+                        dom.weatherCard.prepend(note);
+                    } 
                     displayResults(analysis, { n, p, k }); 
                     dom.resultsDiv.classList.remove('hidden'); 
                 } catch (error) { 
