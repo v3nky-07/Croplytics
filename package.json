@@ -4,7 +4,9 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "demo": "node demo.cjs",
+    "test": "node tests/preview.mjs && node tests/feeds.mjs"
   },
   "keywords": [],
   "author": "",

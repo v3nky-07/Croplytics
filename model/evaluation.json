@@ -1,0 +1,49 @@
+{
+  "overall": {
+    "n": 102,
+    "baseline": 3.3915,
+    "trees": 3.4257
+  },
+  "byCrop": {
+    "Wheat": {
+      "n": 15,
+      "baseline": 0.4529,
+      "trees": 0.2116
+    },
+    "Rice (Paddy)": {
+      "n": 27,
+      "baseline": 0.2326,
+      "trees": 0.2132
+    },
+    "Maize": {
+      "n": 6,
+      "baseline": 0.4494,
+      "trees": 0.2505
+    },
+    "Sugarcane": {
+      "n": 18,
+      "baseline": 6.7432,
+      "trees": 7.2993
+    },
+    "Potato": {
+      "n": 6,
+      "baseline": 3.9882,
+      "trees": 4.3129
+    },
+    "Groundnut": {
+      "n": 9,
+      "baseline": 0.4632,
+      "trees": 0.4449
+    },
+    "Banana": {
+      "n": 15,
+      "baseline": 11.9895,
+      "trees": 11.8031
+    },
+    "Soybean": {
+      "n": 6,
+      "baseline": 0.1414,
+      "trees": 0.1125
+    }
+  }
+}

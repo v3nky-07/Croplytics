@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Grainwala</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    
     <!-- Firebase SDKs -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -33,48 +33,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        body { font-family: 'Inter', sans-serif; }
-        .loader { border-top-color: #3498db; animation: spinner 1.5s linear infinite; }
-        @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        .modal { transition: opacity 0.25s ease; }
-        .toggle-btn.active { background-color: #16a34a; color: white; }
-        .toggle-btn { transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out; }
-        .live-dot {
-            height: 8px;
-            width: 8px;
-            background-color: #22c55e; /* green-500 */
-            border-radius: 50%;
-            display: inline-block;
-            animation: pulse 2s infinite;
-        }
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.4); }
-            70% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
-        }
-    </style>
-<style>
-    header .container, header nav, #results > div:first-child {flex-wrap:wrap;gap:.7rem}
-    .crop {min-width:0;padding:1.2rem;border:1px solid #dfe7df;border-radius:1rem;overflow-wrap:anywhere}
-    .crop summary {color:#326244;cursor:pointer;margin-top:.7rem}
-    .crop h4 {font-size:1.2rem;font-weight:700}
-    .crop small {display:block;color:#546155;margin-top:.4rem;font-size:.88rem}
-    .crop strong {color:#166534}
-    .meter {height:.45rem;border-radius:.3rem;margin:.25rem 0;background:#148351}
-    #nutrient-chart-container {font-size:.92rem}
-    #weather-card p {margin-top:.7rem}
-    #userStatus {overflow-wrap:anywhere}
-</style><style>
-.planning,.budget{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:1rem;background:#edf7f0;border:1px solid #cee4d4;border-radius:1rem;padding:1rem;margin-top:1.25rem;font-size:.88rem;color:#204e35;align-items:end}
-.planning select,.planning input,.budget input{display:block;width:100%;margin-top:.45rem;padding:.7rem;border-radius:.6rem;background:white;border:1px solid #ccded3;color:#193529}
-.budget button{background:#195f41;color:white;border-radius:.6rem;padding:.75rem}
-.balance{background:#f8f6f1;padding:.9rem;margin:.9rem 0;border-radius:.6rem;font-size:.88rem}
-.track{height:.4rem;background:#e6e2d9;border-radius:1rem;margin-top:.7rem;overflow:hidden}
-.fill{height:100%;background:#c78330}
-.negative,.positive{font-weight:bold;font-size:1.1rem;color:#157045}
-.negative{color:#a53621}
-</style></head>
+    
+<link href="/garden.css" rel="stylesheet">
+</head>
 <body class="bg-gray-50 text-gray-800">
 
     <!-- Auth Modal -->
@@ -102,7 +63,7 @@
     <!-- Header -->
     <header class="bg-white shadow-md">
         <div class="container mx-auto px-6 py-4 flex justify-between items-center">
-            <h1 class="text-3xl font-bold text-green-700">Grainwala <small style="font-size:.52em">2.0</small></h1>
+            <h1><span class="seed" aria-hidden="true"></span>Grainwala </h1>
             <nav class="flex items-center gap-4">
                 <div class="relative">
                     <select id="languageSelector" class="bg-gray-100 border-gray-300 text-gray-700 text-sm rounded-lg p-2.5">
@@ -130,19 +91,19 @@
     <!-- Main Content -->
     <main class="container mx-auto px-6 py-12">
         <div class="flex flex-col items-center">
-            <div class="text-center w-full max-w-3xl mb-10">
-                <h2 data-translate-key="main_title" class="text-4xl md:text-5xl font-extrabold text-gray-800 mb-4">Maximize Your Farm's Profitability</h2>
+            <section class="hero"><span class="kicker">GRAINWALA &nbsp; / &nbsp; 02</span>
+                <h2 data-translate-key="main_title" class="text-4xl md:text-5xl font-extrabold text-gray-800 mb-4">Plan your growing season</h2>
                 <p data-translate-key="main_subtitle" class="text-lg text-gray-600">Compare rainfall, soil and costs. Historical scenarios only. Check local conditions.</p>
-            </div>
-
+                <button id="sample" data-translate-key="demo"></button>
+            </section>
             <!-- Input Form -->
-            <div class="w-full max-w-5xl bg-white p-6 md:p-8 rounded-2xl shadow-lg">
-                <div class="mb-6 flex justify-center p-1 bg-gray-200 rounded-lg">
+            <section class="planner"><div class="plannerTitle"><h3 data-translate-key="farm"></h3>
+                <div class="tabs">
                     <button id="simpleModeBtn" data-translate-key="simple_mode" class="toggle-btn active w-1/2 py-2 text-sm font-medium rounded-md">Simple Mode</button>
                     <button id="advancedModeBtn" data-translate-key="advanced_mode" class="toggle-btn w-1/2 py-2 text-sm font-medium rounded-md">Advanced Mode</button>
                 </div>
 
-                <div id="simpleInputs">
+                </div><div id="simpleInputs">
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         <div><label for="city" data-translate-key="q1_city" class="block text-sm font-medium text-gray-700 mb-1">1. Your Nearest City</label><input type="text" id="city" placeholder="" class="w-full p-3 bg-gray-100 border rounded-lg"></div>
                         <div><label for="state" data-translate-key="q2_state" class="block text-sm font-medium text-gray-700 mb-1">2. Your State</label><select id="state" class="w-full p-3 bg-gray-100 border rounded-lg"><option value="" data-translate-key="select_state">Select State</option><option value="Andhra Pradesh">Andhra Pradesh</option><option value="Assam">Assam</option><option value="Bihar">Bihar</option><option value="Chhattisgarh">Chhattisgarh</option><option value="Gujarat">Gujarat</option><option value="Haryana">Haryana</option><option value="Himachal Pradesh">Himachal Pradesh</option><option value="Jharkhand">Jharkhand</option><option value="Karnataka">Karnataka</option><option value="Kerala">Kerala</option><option value="Madhya Pradesh">Madhya Pradesh</option><option value="Maharashtra">Maharashtra</option><option value="Odisha">Odisha</option><option value="Punjab">Punjab</option><option value="Rajasthan">Rajasthan</option><option value="Sikkim">Sikkim</option><option value="Tamil Nadu">Tamil Nadu</option><option value="Telangana">Telangana</option><option value="Uttar Pradesh">Uttar Pradesh</option><option value="Uttarakhand">Uttarakhand</option><option value="West Bengal">West Bengal</option></select></div>
@@ -188,8 +149,7 @@
                 <p class="mt-3 text-sm text-gray-600" data-translate-key="rainInfo"></p>
                 <div id="error" class="hidden text-red-600 bg-red-100 p-3 rounded-lg mt-4"></div>
                 <div class="mt-8 text-center"><button id="predictBtn" data-translate-key="analyze_button" class="bg-green-600 text-white font-bold py-3 px-10 rounded-lg hover:bg-green-700">Analyze & Predict</button></div>
-            </div>
-            
+            </section>
             <div id="loader" class="hidden items-center justify-center mt-8"><div class="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-32 w-32"></div></div>
             
             <div id="results" class="hidden w-full max-w-5xl mt-8">
@@ -197,8 +157,13 @@
                     <h3 data-translate-key="results_title" class="text-2xl font-bold text-gray-800">Analysis Results</h3>
                     <button id="saveResultsBtn" data-translate-key="save_button" class="bg-blue-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700">Save Results</button>
                 </div>
-                 <div id="comparison" aria-live="polite" class="p-5 bg-green-50 text-green-900"></div><div id="analysis-content" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    <div class="lg:col-span-1 space-y-8"><div id="weather-card" class="bg-white p-6 rounded-b-2xl lg:rounded-bl-2xl lg:rounded-tr-none shadow-lg"></div><div id="fertility-card" class="bg-white p-6 rounded-2xl shadow-lg"><h3 data-translate-key="fertility_title" class="text-xl font-bold text-gray-800 mb-4">Soil Fertility Analysis</h3><div id="nutrient-chart-container" class="w-full"></div><div id="fertilizer-recs" class="text-gray-700 mt-4"></div></div></div>
+                 <div id="comparison" aria-live="polite" class="p-5 bg-green-50 text-green-900"></div><section id="advisor">
+                   <div class="advisorHead"><h3 data-translate-key="assistant"></h3><select id="focusCrop" aria-label="Crop"></select></div>
+                   <div id="topics"></div>
+                   <p id="reply" aria-live="polite"></p>
+                   <form id="askForm"><input maxlength="200" id="question" data-translate-key-placeholder="ask" required><button data-translate-key="send"></button></form>
+                 </section><div id="analysis-content" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-1 space-y-8"><div id="weather-card" class="bg-white p-6 rounded-b-2xl lg:rounded-bl-2xl lg:rounded-tr-none shadow-lg"></div><div id="field" aria-live="polite"></div><div id="fertility-card" class="bg-white p-6 rounded-2xl shadow-lg"><h3 data-translate-key="fertility_title" class="text-xl font-bold text-gray-800 mb-4">Soil Fertility Analysis</h3><div id="nutrient-chart-container" class="w-full"></div><div id="fertilizer-recs" class="text-gray-700 mt-4"></div></div></div>
                     <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-lg"><h3 data-translate-key="recommendations_title" class="text-xl font-bold text-gray-800 mb-4">Top Crop Recommendations</h3><div id="recommendations-container" class="space-y-4"></div><div id="show-more-container" class="text-center mt-6"></div></div>
                  </div>
             </div>

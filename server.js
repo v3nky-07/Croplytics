@@ -1,5 +1,4 @@
 const express = require('express');
-const cors = require('cors');
 const path = require('path');
 const admin = require('firebase-admin');
 
@@ -11,8 +10,8 @@ const port = process.env.PORT || 3000;
 const WEATHER_API_KEY = process.env.WEATHER_API_KEY?.trim();
 
 // --- Middleware ---
-app.use(cors());
 app.use(express.json());
+require('./feeds').register(app);
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use(['/api/crops', '/api/user'], (req, res, next) => {
@@ -74,7 +73,7 @@ app.get('/api/weather/:city', async (req, res) => {
     const url = `https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(city)},IN&appid=${WEATHER_API_KEY}&units=metric`;
     try {
         // Modern Node.js has fetch built-in, no need for node-fetch
-        const weatherResponse = await fetch(url);
+        const weatherResponse = await fetch(url,{signal:AbortSignal.timeout(6500)});
         const weatherData = await weatherResponse.json();
         
         if (String(weatherData.cod) !== "200") {
@@ -83,7 +82,7 @@ app.get('/api/weather/:city', async (req, res) => {
         }
         res.json(weatherData);
     } catch (error) {
-        console.error("Error fetching weather data:", error);
+        console.error("Weather feed unavailable");
         res.status(500).send("Server error while fetching weather.");
     }
 });

@@ -1,3 +1,4 @@
+import {intent,scout,smapURL} from './insights.js';
 import translations from './locales.js';
 import {estimate} from './estimate.js';
         const soilProfiles = { "black_sticky_slow": { name: "Black Cotton Soil", ph: 7.8, n: 80, p: 40, k: 150 }, "red_sticky_slow": { name: "Red Clay Soil", ph: 6.0, n: 90, p: 45, k: 120 }, "brown_smooth_medium": { name: "Alluvial Loam Soil", ph: 7.0, n: 120, p: 60, k: 100 }, "sandy_gritty_fast": { name: "Sandy Desert Soil", ph: 7.2, n: 60, p: 30, k: 80 }, "default": { name: "Generic Loam Soil", ph: 6.8, n: 110, p: 55, k: 90 } };
@@ -68,7 +69,9 @@ import {estimate} from './estimate.js';
     }
     function setLanguage(code){
         const t=translations[code];
-        document.documentElement.lang=code; calendar();
+        document.documentElement.lang=code;
+        byId('focusCrop').setAttribute?.('aria-label',t.recommendations_title);
+        byId('question').setAttribute?.('aria-label',t.ask); calendar();
         document.title='Grainwala · '+t.main_title;
         localStorage.setItem('grainwala-lang',code);
         document.querySelectorAll('[data-translate-key]').forEach(el=>el.textContent=t[el.dataset.translateKey]);
@@ -152,6 +155,117 @@ import {estimate} from './estimate.js';
         if(!count)put(fert,'p','—');
         put(fert,'p',t.note,'mt-3 text-sm text-amber-800');
     }
+    const byId=id=>document.getElementById(id);
+    const field=byId('field');
+    let observation=null,requestId=0,focused='',lastTopic=null;
+    function alerts(rec){
+        const t=tr(),key=scout(rec.crop.name,observation?.weather?.hourly);
+        return ['potato','mite','blast'].includes(key)?t[key]+' · '+t.alert:t[key];
+    }
+    function renderField(){
+        const t=tr(),coord=forecast?.city?.coord;
+        field.replaceChildren();
+        put(field,'h3',t.watch);
+        if(!observation){put(field,'p',coord?'…':t.offline);return;}
+        const current=observation.weather?.current,moisture=current?.soil_moisture_3_to_9cm;
+        put(field,'small',t.moist+' · '+t.modelled+' · Open-Meteo');
+        put(field,'strong',Number.isFinite(moisture)?fmt(100*moisture,1)+'% · 3–9 cm':t.unknown);
+        if(current?.time)put(field,'small',current.time.replace('T',' '));
+        for(const rec of currentAnalysisData.analysis.recommendations){
+            if(['Potato','Soybean','Rice (Paddy)'].includes(rec.crop.name))put(field,'p',label(rec.crop.name)+' · '+alerts(rec));
+        }
+        const source=put(field,'a','Open-Meteo ↗');
+        source.href='https://open-meteo.com/';source.target='_blank';source.rel='noopener';
+        const layer=observation.map;
+        if(!layer || !coord){put(field,'p',t.sat+' · '+t.unknown);return;}
+        const {lat,lon}=coord;
+        const details=put(field,'details');
+        put(details,'summary',t.sat+' · NASA SMAP');
+        const img=put(details,'img');
+        img.alt=t.sat; img.loading='lazy';img.referrerPolicy='no-referrer';
+        img.onerror=()=>{img.hidden=true;put(details,'p',t.unknown);};
+        img.src=smapURL(layer,lat,lon);
+        put(details,'small',[layer.name,layer.date,lat+'°, '+lon+'°'].filter(Boolean).join(' · '));
+        const link=put(details,'a','NASA Worldview ↗');
+        const params=new URLSearchParams({v:[lon-3,lat-2,lon+3,lat+2].join(','),l:layer.name});
+        if(layer.date)params.set('t',layer.date);
+        link.href='https://worldview.earthdata.nasa.gov/?'+params;link.target='_blank';link.rel='noopener';
+    }
+    async function readField(){
+        const coord=forecast?.city?.coord,id=++requestId;
+        if(!coord)return;
+        try{
+            const r=await fetch('/api/field/'+coord.lat+'/'+coord.lon,{signal:AbortSignal.timeout(10500)});
+            if(!r.ok)throw Error();
+            const info=await r.json();
+            if(id!==requestId)return;
+            observation=info;
+        }catch{if(id!==requestId)return;observation={};}
+        renderField();answer();
+    }
+    function answer(){
+        const t=tr(),data=currentAnalysisData;
+        if(!data.analysis)return;
+        const list=data.analysis.recommendations;
+        const r=list.find(c=>c.crop.name===focused)||list[0];
+        const phrases={
+            yield:t.yield+' · '+fmt(r.totalYield)+' '+t.ton+' · '+(r.model?t.model:t.fixed),
+            gap:r.water?t.gap+' · '+r.water.shortfall.map(x=>fmt(x,0)).join('–')+' '+t.mm+' · '+t.rainInfo:t.unknown,
+            net:t.total_revenue+' ₹'+fmt(r.totalRevenue,0)+' · '+t.net+' '+(r.net==null?t.rainInfo:'₹'+fmt(r.net,0))+' · '+t.price+' ₹'+fmt(r.price),
+            soil:t.suitability+' '+fmt(r.score)+'% · '+t.ph_label+' '+fmt(data.inputs.ph)+' / '+t.target+' '+r.crop.optimal_ph.map(n=>fmt(n)).join('–')+' · '+t.note,
+            watch:alerts(r)+' · '+t.moist+' · '+(Number.isFinite(observation?.weather?.current?.soil_moisture_3_to_9cm)?fmt(100*observation.weather.current.soil_moisture_3_to_9cm,1)+'% · '+t.modelled:t.unknown),
+            weather_title:dom.weatherCard.innerText||t.offline,
+            recommendations_title:t.sort+' · '+({net:t.net,water:t.water,soil:t.suitability})[data.inputs.order]+' · '+list.slice(0,3).map(c=>label(c.crop.name)).join(' → ')
+        };
+        byId('reply').textContent=lastTopic?(lastTopic==='recommendations_title'?'':label(r.crop.name)+' · ')+phrases[lastTopic]:t.help;
+    }
+    function renderAssistant(){
+        const t=tr(),crops=currentAnalysisData.analysis.recommendations;
+        const choice=byId('focusCrop');choice.replaceChildren();
+        for(const r of crops)put(choice,'option',label(r.crop.name)).value=r.crop.name;
+        if(!crops.some(r=>r.crop.name===focused))focused=crops[0].crop.name;
+        choice.value=focused;
+        const chips=byId('topics');chips.replaceChildren();
+        for(const key of ['yield','gap','net','soil','watch','weather_title','recommendations_title']){
+            put(chips,'button',t[key]).addEventListener('click',()=>{lastTopic=key;answer();});
+        }
+        answer();
+    }
+    byId('focusCrop').addEventListener('change',e=>{focused=e.target.value;answer();});
+    byId('askForm').addEventListener('submit',e=>{
+        e.preventDefault();
+        const q=byId('question').value.trim();
+        const item=currentAnalysisData.analysis.recommendations.find(r=>q.toLowerCase().includes(label(r.crop.name).toLowerCase()));
+        if(item){focused=item.crop.name;byId('focusCrop').value=focused;}
+        lastTopic=intent(q,tr());
+        answer();
+    });
+    function marketPanel(panel,rec,price){
+        const t=tr(),box=put(panel,'div','','quotes');
+        const button=put(box,'button',t.market+' ↗');
+        button.type='button';
+        button.addEventListener('click',async()=>{
+            button.disabled=true;
+            const state=currentAnalysisData.inputs.state;
+            try{
+                const r=await fetch('/api/market/'+encodeURIComponent(state)+'/'+encodeURIComponent(rec.crop.name),{signal:AbortSignal.timeout(9000)});
+                if(!r.ok)throw Error();
+                const data=await r.json();
+                if(data.status!=='ok'){put(box,'p',data.status==='setup'?t.manual:t.noPrices);return;}
+                for(const row of data.records){
+                    const option=put(box,'button',[row.market,row.variety,row.date,'₹'+fmt(row.price)+' / '+t.ton,t.use].filter(Boolean).join(' · '));
+                    option.type='button';
+                    option.addEventListener('click',()=>{
+                        price.value=row.price;
+                        price.focus();
+                        price.dataset.quote=JSON.stringify(row);
+                    });
+                }
+                put(box,'small','AGMARKNET · data.gov.in · '+t.apply);
+            }catch{put(box,'p',t.failed);}
+        });
+    }
+
     function render(){
         const {analysis,inputs}=currentAnalysisData,t=tr(),box=dom.recommendationsContainer;
         const area=inputs.acres*.404686;
@@ -170,6 +284,7 @@ import {estimate} from './estimate.js';
             put(card,'strong',t.yield+' · '+fmt(rec.totalYield)+' '+t.ton);
             put(card,'div',t.total_revenue+' · ₹'+fmt(rec.totalRevenue,0));
             if(model){
+                if(Number.isFinite(model.tree))put(card,'div',t.tree+' · '+fmt(model.tree*area)+' '+t.ton,'ai');
                 put(card,'small',t.model+' · '+t.states[inputs.state]+' · '+fmt(model.end,0).replace(/[,،]/g,''));
                 put(card,'small',t.range+' · '+model.spread.map(x=>fmt(x*area)).join('–')+' '+t.ton);
                 const grid=put(card,'div','','mt-3 grid grid-cols-1 sm:grid-cols-3 gap-1 text-center text-sm');
@@ -186,7 +301,7 @@ import {estimate} from './estimate.js';
             for(const key of ['ph','n','p','k'])put(details,'div',t[key+'_label']+' · '+crop['optimal_'+key].map(x=>fmt(x)).join('–'));
         });
         soil(analysis.recommendations[0].crop,inputs);
-        weather();
+        weather();renderField();renderAssistant();
         dom.resultsDiv.classList.remove('hidden');
     }
     const month=document.getElementById('plantMonth');
@@ -248,6 +363,13 @@ import {estimate} from './estimate.js';
         }
         const price=field(t.price,rec.price),cost=field(t.cost,rec.cost);
         price.required=true;
+        marketPanel(panel,rec,price);
+        const previous=inputs.budgets[rec.crop.name]?.quote;
+        if(previous){
+            price.dataset.quote=JSON.stringify(previous);
+            put(card,'small','AGMARKNET · '+previous.market+' · '+previous.date);
+        }
+        price.addEventListener('input',()=>{delete price.dataset.quote;});
         const old=inputs.budgets[rec.crop.name];
         const need=field(t.need+' · '+t.optional,old?.need,t.mm);
         const months=field(t.period+' · '+t.optional,old?.months,t.months);
@@ -260,11 +382,18 @@ import {estimate} from './estimate.js';
         put(form,'button',t.apply).type='submit';
         form.addEventListener('submit',e=>{
             e.preventDefault();
-            inputs.budgets[rec.crop.name]={price:Number(price.value),cost:cost.value===''?null:Number(cost.value),
+            inputs.budgets[rec.crop.name]={quote:price.dataset?.quote?JSON.parse(price.dataset.quote):null,price:Number(price.value),cost:cost.value===''?null:Number(cost.value),
                 need:need.value===''?null:Number(need.value),months:months.value===''?null:Number(months.value)};
             refresh();
         });
     }
+    byId('sample').addEventListener('click',()=>{
+        setInputMode('simple');
+        const example={city:'Chennai',state:'Tamil Nadu',acres:'2',soilColor:'red',soilTexture:'gritty',
+            soilDrainage:'slow',scenario:'1',plantMonth:'5',irrigation:'0',order:'water'};
+        for(const [key,value] of Object.entries(example))byId(key).value=value;
+        dom.predictBtn.click();
+    });
             // --- INITIALIZATION & EVENT LISTENERS ---
             const savedLang = Object.keys(translations).find(l=>l===localStorage.getItem('grainwala-lang')) || 'en';
             dom.languageSelector.value = savedLang;
@@ -280,7 +409,7 @@ import {estimate} from './estimate.js';
             dom.authToggleLink.addEventListener('click', (e) => { e.preventDefault(); openAuthModal(!isLoginMode); });
             dom.logoutBtn.addEventListener('click', () => signOut(auth));
             dom.authSubmitBtn.addEventListener('click', async () => { const email = dom.emailInput.value; const password = dom.passwordInput.value; dom.authError.classList.add('hidden'); try { if (isLoginMode) { await signInWithEmailAndPassword(auth, email, password); } else { await createUserWithEmailAndPassword(auth, email, password); } closeAuthModal(); } catch (error) { dom.authError.textContent = tr().authfail; dom.authError.classList.remove('hidden'); } });
-            onAuthStateChanged(auth, user => { const lang = dom.languageSelector.value || 'en'; if (user) { dom.userStatus.textContent = `${translations[lang].logged_in_as} ${user.email}`; dom.userStatus.classList.remove('hidden'); dom.loginBtn.classList.add('hidden'); dom.signupBtn.classList.add('hidden'); dom.logoutBtn.classList.remove('hidden'); saveLabel(); fetchSavedResults(); } else { dom.userStatus.classList.add('hidden'); dom.loginBtn.classList.remove('hidden'); dom.signupBtn.classList.remove('hidden'); dom.logoutBtn.classList.add('hidden'); historyRows=[]; saveLabel(); dom.savedResultsSection.classList.add('hidden'); } });
+            onAuthStateChanged(auth, user => { const lang = dom.languageSelector.value || 'en'; if (user) { dom.userStatus.textContent = `${translations[lang].logged_in_as} ${user.email}`; dom.userStatus.classList.remove('hidden'); dom.loginBtn.classList.add('hidden'); dom.signupBtn.classList.add('hidden'); dom.logoutBtn.classList.remove('hidden'); saveLabel(); fetchSavedResults(); } else { plansByState.clear();dom.userStatus.classList.add('hidden'); dom.loginBtn.classList.remove('hidden'); dom.signupBtn.classList.remove('hidden'); dom.logoutBtn.classList.add('hidden'); historyRows=[]; saveLabel(); dom.savedResultsSection.classList.add('hidden'); } });
             dom.predictBtn.addEventListener('click', async () => { 
                 let state, ph, n, p, k, acres, city; 
                 const lang = dom.languageSelector.value || 'en';
@@ -306,7 +435,7 @@ import {estimate} from './estimate.js';
                     fail("error_all_fields"); 
                     return; 
                 } 
-                hideError(); dom.predictBtn.disabled=true; scenario.disabled=true; currentAnalysisData={}; 
+                hideError(); dom.predictBtn.disabled=true; scenario.disabled=true; currentAnalysisData={}; requestId++; observation=null;
                 dom.resultsDiv.classList.add('hidden'); 
                 dom.loader.style.display = 'flex'; 
                 try { 
@@ -326,7 +455,10 @@ import {estimate} from './estimate.js';
                     const analysis=estimate(stateCrops,models[state],inputs,climate);
                     currentAnalysisData={analysis,inputs,timestamp:new Date().toISOString(),bundled:cropResponse.headers.get('X-Crop-Source')==='bundled'};
                     forecast=weatherData;
-                    render();
+                    observation=null; lastTopic=null;focused='';
+                    byId('question').value='';
+                    render();readField();
+                    dom.resultsDiv.scrollIntoView?.({behavior:'smooth',block:'start'});
                 }catch{fail('failed');}
                 finally{dom.loader.style.display='none';dom.predictBtn.disabled=false; scenario.disabled=false;}
             });
