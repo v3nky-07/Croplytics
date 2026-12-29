@@ -68,7 +68,7 @@ import {estimate} from './estimate.js';
     }
     function setLanguage(code){
         const t=translations[code];
-        document.documentElement.lang=code;
+        document.documentElement.lang=code; calendar();
         document.title='Grainwala · '+t.main_title;
         localStorage.setItem('grainwala-lang',code);
         document.querySelectorAll('[data-translate-key]').forEach(el=>el.textContent=t[el.dataset.translateKey]);
@@ -114,6 +114,8 @@ import {estimate} from './estimate.js';
         if(currentAnalysisData.bundled)put(box,'small',t.sample+' · '+t.main_subtitle,'text-amber-800');
         if(!forecast?.list?.length){put(box,'p',t.offline);return;}
         put(box,'h4',t.weather_title,'font-bold mt-4');
+        const humidity=forecast.list.map(v=>v.main.humidity).filter(Number.isFinite);
+        if(humidity.length)put(box,'p',t.humidity+' · '+fmt(Math.min(...humidity))+'–'+fmt(Math.max(...humidity))+'%');
         const days=new Map();
         for(const entry of forecast.list){
             const date=new Date(entry.dt*1000).toLocaleDateString(lang()+'-IN',{timeZone:'Asia/Kolkata',month:'short',day:'numeric'});
@@ -125,6 +127,8 @@ import {estimate} from './estimate.js';
         for(const [date,day] of [...days].slice(0,5)){
             put(box,'p',date+' · '+fmt(Math.min(...day.temps),0)+'°–'+fmt(Math.max(...day.temps),0)+'° · '+t.rainfall+' '+fmt(day.rain,1)+' '+t.mm);
         }
+        if(currentAnalysisData.inputs.drainage==='slow' && [...days.values()].some(d=>d.rain>0))
+            put(box,'p',t.drain,'text-amber-800');
         put(box,'p',t.check,'text-green-800');
     }
     function soil(crop,inputs){
@@ -151,11 +155,17 @@ import {estimate} from './estimate.js';
     function render(){
         const {analysis,inputs}=currentAnalysisData,t=tr(),box=dom.recommendationsContainer;
         const area=inputs.acres*.404686;
+        const mode=['dry','normal','wet'][inputs.scenario];
+        const summary=document.getElementById('comparison');
+        const annual=climate?fmt(climate.annual[inputs.scenario])+' '+t.mm:'';
+        const start=new Date(2024,inputs.month,1).toLocaleString(lang()+'-IN',{month:'long'});
+        summary.textContent=[t.modeled,t[mode],annual,start,t.irrigation+' '+fmt(inputs.irrigation)+' '+t.mm,
+            t.sort+' · '+({water:t.water,soil:t.suitability,net:t.net})[inputs.order]].filter(Boolean).join(' · ');
         box.replaceChildren();
         analysis.recommendations.forEach((rec,index)=>{
             const {crop,model}=rec;
             const card=put(box,'article','','crop');
-            put(card,'small',(index?t.rank+' '+fmt(index+1):t.top_pick)+' · '+t.suitability+' '+fmt(rec.score)+'%');
+            put(card,'small',((inputs.order==='water'&&!rec.water)||(inputs.order==='net'&&rec.net===null)?t.unknown:index?t.rank+' '+fmt(index+1):t.top_pick)+' · '+t.suitability+' '+fmt(rec.score)+'%');
             put(card,'h4',label(crop.name));
             put(card,'strong',t.yield+' · '+fmt(rec.totalYield)+' '+t.ton);
             put(card,'div',t.total_revenue+' · ₹'+fmt(rec.totalRevenue,0));
@@ -166,10 +176,11 @@ import {estimate} from './estimate.js';
                 ['dry','normal','wet'].forEach((key,i)=>{
                     const cell=put(grid,'div','',i===inputs.scenario?'rounded-lg p-2 bg-green-100 text-green-900':'rounded-lg p-2 bg-gray-50');
                     put(cell,'b',t[key]);
-                    put(cell,'div',fmt(model.rain[i])+' '+t.mm);
-                    put(cell,'div',fmt(model.yields[i]*area)+' '+t.ton);
+                    put(cell,'div',fmt(rec.annual[i])+' '+t.mm);
+                    put(cell,'div',fmt(rec.yields[i])+' '+t.ton);
                 });
-            } else put(card,'small',t.sample,'text-amber-800');
+            } else put(card,'small',t.fixed,'text-amber-800');
+            planCard(card,rec,inputs);
             const details=put(card,'details');
             put(details,'summary',t.show_more);
             for(const key of ['ph','n','p','k'])put(details,'div',t[key+'_label']+' · '+crop['optimal_'+key].map(x=>fmt(x)).join('–'));
@@ -178,15 +189,82 @@ import {estimate} from './estimate.js';
         weather();
         dom.resultsDiv.classList.remove('hidden');
     }
-    scenario.addEventListener('change',()=>{
+    const month=document.getElementById('plantMonth');
+    const irrigation=document.getElementById('irrigation');
+    const order=document.getElementById('order');
+    const rainReady=fetch('/rain.json').then(r=>r.json()).catch(()=>({}));
+    let climate=null;
+    const plansByState=new Map();
+    function calendar(){
+        const selected=month.value || String(new Date().getMonth());
+        month.replaceChildren();
+        for(let i=0;i<12;i++){
+            const name=new Date(2024,i,1).toLocaleString(lang()+'-IN',{month:'long'});
+            put(month,'option',name).value=String(i);
+        }
+        month.value=selected;
+        document.getElementById('irrigationUnit').textContent=tr().mm;
+    }
+    function settings(){
+        return {month:Number(month.value),irrigation:Number(irrigation.value),
+            order:order.value,scenario:Number(scenario.value)};
+    }
+    function refresh(){
         if(!currentAnalysisData.analysis)return;
+        if(!irrigation.reportValidity())return;
         const {inputs,analysis}=currentAnalysisData;
-        inputs.scenario=Number(scenario.value);
+        Object.assign(inputs,settings());
         const models=Object.fromEntries(analysis.recommendations.map(r=>[r.crop.name,r.model]));
-        currentAnalysisData.analysis=estimate(analysis.recommendations.map(r=>r.crop),models,inputs);
+        currentAnalysisData.analysis=estimate(analysis.recommendations.map(r=>r.crop),models,inputs,climate);
         currentAnalysisData.timestamp=new Date().toISOString();
         render();
-    });
+    }
+    for(const control of [scenario,month,irrigation,order])control.addEventListener('change',refresh);
+
+    function planCard(card,rec,inputs){
+        const t=tr(),w=rec.water;
+        if(rec.yields){
+            const change=rec.totalYield-rec.yields[1];
+            put(card,'p',t.delta+' · '+(change>0?'+':'')+fmt(change,3)+' '+t.ton,'text-sm my-2');
+        }
+        if(w){
+            const line=put(card,'section','','balance');
+            put(line,'small',t.need+' · '+[...new Set([w.low,w.high])].map(v=>fmt(v)).join('–')+' '+t.mm);
+            put(line,'b',t.gap+' · '+[...new Set(w.shortfall.map(v=>fmt(v,0)))].join('–')+' '+t.mm);
+            put(line,'div',t.period+' · '+fmt(w.months)+' '+t.months+' · '+t.gap+' ≈ '+fmt(w.share*100,1)+'%');
+            const gauge=put(line,'div','','track');
+            put(gauge,'div','','fill').style.width=(w.share*100)+'%';
+        }else put(card,'small',t.gap+' · '+t.unknown);
+        if(rec.net!==null)put(card,'p',t.net+' · ₹'+fmt(rec.net,0),rec.net<0?'negative':'positive');
+        const panel=put(card,'details');
+        put(panel,'summary',t.custom+' · '+t.need+' · ₹'+fmt(rec.price)+' / '+t.ton);
+        const form=put(panel,'form','','budget');
+        function field(title,value,unit='₹'){
+            const group=put(form,'label',title+' ('+unit+')');
+            const input=put(group,'input');
+            input.type='number'; input.step='0.01'; input.min='0'; input.max='1000000000';
+            input.value=value??'';
+            return input;
+        }
+        const price=field(t.price,rec.price),cost=field(t.cost,rec.cost);
+        price.required=true;
+        const old=inputs.budgets[rec.crop.name];
+        const need=field(t.need+' · '+t.optional,old?.need,t.mm);
+        const months=field(t.period+' · '+t.optional,old?.months,t.months);
+        need.min='1';need.max='10000';
+        months.min='1';months.max='12';months.step='1';
+        const paired=()=>{need.required=months.value!=='';months.required=need.value!=='';};
+        need.addEventListener('input',paired);
+        months.addEventListener('input',paired);
+        paired();
+        put(form,'button',t.apply).type='submit';
+        form.addEventListener('submit',e=>{
+            e.preventDefault();
+            inputs.budgets[rec.crop.name]={price:Number(price.value),cost:cost.value===''?null:Number(cost.value),
+                need:need.value===''?null:Number(need.value),months:months.value===''?null:Number(months.value)};
+            refresh();
+        });
+    }
             // --- INITIALIZATION & EVENT LISTENERS ---
             const savedLang = Object.keys(translations).find(l=>l===localStorage.getItem('grainwala-lang')) || 'en';
             dom.languageSelector.value = savedLang;
@@ -223,6 +301,7 @@ import {estimate} from './estimate.js';
                     p = parseFloat(document.getElementById('phosphorus_adv').value); 
                     k = parseFloat(document.getElementById('potassium_adv').value); 
                 } 
+                if(!irrigation.reportValidity())return;
                 if (!city.trim() || ph<0 || ph>14 || Math.min(n,p,k)<0 || !state || isNaN(acres) || acres <= 0 || isNaN(ph) || isNaN(n) || isNaN(p) || isNaN(k)) { 
                     fail("error_all_fields"); 
                     return; 
@@ -240,9 +319,11 @@ import {estimate} from './estimate.js';
                     if (!cropResponse.ok) throw new Error('Could not fetch crop data.'); 
                     const stateCrops = await cropResponse.json(); 
                     if(!stateCrops.length){fail('empty');return;}
-                    const models=await modelReady;
-                    const inputs={state,ph,n,p,k,acres,city,scenario:Number(scenario.value)};
-                    const analysis=estimate(stateCrops,models[state],inputs);
+                    const [models,regions]=await Promise.all([modelReady,rainReady]);
+                    climate=regions[state]||null;
+                    const inputs={state,ph,n,p,k,acres,city,...settings(),budgets:plansByState.get(state) || {},drainage:isSimpleMode?document.getElementById("soilDrainage").value:null};
+                    plansByState.set(state,inputs.budgets);
+                    const analysis=estimate(stateCrops,models[state],inputs,climate);
                     currentAnalysisData={analysis,inputs,timestamp:new Date().toISOString(),bundled:cropResponse.headers.get('X-Crop-Source')==='bundled'};
                     forecast=weatherData;
                     render();

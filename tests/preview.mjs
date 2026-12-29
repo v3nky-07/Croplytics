@@ -20,6 +20,7 @@ for(const [state,crops] of Object.entries(data)){
     }
 }
 class Element{
+    reportValidity(){return true}
     value=''; style={}; textContent=''; children=[]; events={};
     classList={add(){},remove(){},toggle(){},contains(){return true}};
     append(e){this.children.push(e)}
@@ -35,11 +36,12 @@ globalThis.window={firebase:{auth:{currentUser:null},onAuthStateChanged:(auth,fn
 let weather=false;
 globalThis.fetch=async url=>{
     if(url.includes('weather'))return weather?Response.json({list:[{dt:1700000000,main:{temp:23},rain:{'3h':2}}]}):new Response('',{status:502});
+    if(url.includes('rain'))return Response.json(JSON.parse(readFileSync('public/rain.json')));
     if(url.includes('model'))return Response.json(models);
     return Response.json(data['Tamil Nadu'],{headers:{'X-Crop-Source':'bundled'}});
 };
 await import('../public/app.js');
-for(const [key,val] of Object.entries({city:'Chennai',state:'Tamil Nadu',acres:'2',soilColor:'red',soilTexture:'gritty',soilDrainage:'slow',scenario:'1'}))ids[key].value=val;
+for(const [key,val] of Object.entries({city:'Chennai',state:'Tamil Nadu',acres:'2',soilColor:'red',soilTexture:'gritty',soilDrainage:'slow',scenario:'1',order:'water',irrigation:'0',plantMonth:'5'}))ids[key].value=val;
 for(weather of [false,true]){
     await ids.predictBtn.events.click();
     assert.equal(ids['recommendations-container'].children.length,5,ids.error.textContent);
@@ -57,3 +59,54 @@ ids.scenario.value='0';
 ids.scenario.events.change();
 assert.notEqual(first,ids['recommendations-container'].text());
 console.log('Passed localization, weather, scenario and crop tests.');
+import {waterBalance,budget,yieldAt} from '../public/plan.js';
+const regions=JSON.parse(readFileSync('public/rain.json'));
+const tn=regions['Tamil Nadu'];
+assert.deepEqual(budget(2,3,20000,10000),{gross:40000,net:10000});
+assert.equal(budget(2,3,20000,null).net,null);
+assert.equal(budget(2,3,20000,20000).net,-20000);
+const plan={scenario:0,month:5,irrigation:0};
+assert.equal(waterBalance('Mango',tn,plan),null);
+const orchard={...plan,budgets:{Mango:{need:1050,months:12}}};
+assert(waterBalance('Mango',tn,orchard).share>waterBalance('Mango',tn,{...orchard,scenario:2}).share);
+for(const [state,crops] of Object.entries(data)){
+    assert(regions[state]);
+    for(const crop of crops){
+        for(let month=0;month<12;month++){
+            const evaluate=(scenario,irrigation)=>waterBalance(crop.name,regions[state],{month,scenario,irrigation});
+            const dry=evaluate(0,0),wet=evaluate(2,0),wetIrrigated=evaluate(2,50);
+            if(!dry)continue;
+            assert(dry.share>=wet.share && wet.share>=wetIrrigated.share);
+            assert(wet.share>=0 && dry.share<=1);
+        }
+        const model=models[state]?.[crop.name];
+        if(model)assert.equal(yieldAt(model,model.rain[1]),model.yields[1]);
+    }
+}
+const rice=(month,scenario)=>waterBalance('Rice (Paddy)',tn,{month,scenario,irrigation:0}).shortfall.map(Math.round);
+assert.notDeepEqual(rice(0,0),rice(5,0));
+console.log('Tamil Nadu rice, June',rice(5,0),rice(5,2));
+const base={...plan,acres:2,ph:6,n:80,p:60,k:110,order:'net',budgets:{Mango:{price:10000,cost:50000}}};
+const list=estimate(data['Tamil Nadu'],models['Tamil Nadu'],base,tn).recommendations;
+assert.equal(list[0].crop.name,'Mango');
+assert(list[0].net<0);
+assert.equal(list[1].net,null);
+ids.irrigation.value='50';
+ids.irrigation.events.change();
+assert(ids.comparison.text().includes('50'));
+console.log('Passed water, budget, ranking and control tests.');
+const cards=ids['recommendations-container'];
+const firstCard=cards.children[0];
+const form=firstCard.children.flatMap(e=>e.children).find(e=>e.events.submit);
+assert(form);
+form.children[0].children[0].value='26000';
+form.children[1].children[0].value='10000';
+form.events.submit({preventDefault(){}});
+ids.order.value='net';
+ids.order.events.change();
+assert(cards.children[0].text().includes(translations[ids.languageSelector.value].net));
+ids.languageSelector.value='te';
+ids.languageSelector.events.change();
+assert(cards.children[0].text().includes(translations.te.net));
+assert(!cards.text().includes('undefined'));
+console.log('Budget edits preserved across ranking and language changes');

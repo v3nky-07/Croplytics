@@ -65,6 +65,15 @@
     #nutrient-chart-container {font-size:.92rem}
     #weather-card p {margin-top:.7rem}
     #userStatus {overflow-wrap:anywhere}
+</style><style>
+.planning,.budget{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:1rem;background:#edf7f0;border:1px solid #cee4d4;border-radius:1rem;padding:1rem;margin-top:1.25rem;font-size:.88rem;color:#204e35;align-items:end}
+.planning select,.planning input,.budget input{display:block;width:100%;margin-top:.45rem;padding:.7rem;border-radius:.6rem;background:white;border:1px solid #ccded3;color:#193529}
+.budget button{background:#195f41;color:white;border-radius:.6rem;padding:.75rem}
+.balance{background:#f8f6f1;padding:.9rem;margin:.9rem 0;border-radius:.6rem;font-size:.88rem}
+.track{height:.4rem;background:#e6e2d9;border-radius:1rem;margin-top:.7rem;overflow:hidden}
+.fill{height:100%;background:#c78330}
+.negative,.positive{font-weight:bold;font-size:1.1rem;color:#157045}
+.negative{color:#a53621}
 </style></head>
 <body class="bg-gray-50 text-gray-800">
 
@@ -93,7 +102,7 @@
     <!-- Header -->
     <header class="bg-white shadow-md">
         <div class="container mx-auto px-6 py-4 flex justify-between items-center">
-            <h1 class="text-3xl font-bold text-green-700">Grainwala</h1>
+            <h1 class="text-3xl font-bold text-green-700">Grainwala <small style="font-size:.52em">2.0</small></h1>
             <nav class="flex items-center gap-4">
                 <div class="relative">
                     <select id="languageSelector" class="bg-gray-100 border-gray-300 text-gray-700 text-sm rounded-lg p-2.5">
@@ -123,7 +132,7 @@
         <div class="flex flex-col items-center">
             <div class="text-center w-full max-w-3xl mb-10">
                 <h2 data-translate-key="main_title" class="text-4xl md:text-5xl font-extrabold text-gray-800 mb-4">Maximize Your Farm's Profitability</h2>
-                <p data-translate-key="main_subtitle" class="text-lg text-gray-600">Compare soil suitability and rainfall scenarios. Estimates are illustrative. Prices are fixed.</p>
+                <p data-translate-key="main_subtitle" class="text-lg text-gray-600">Compare rainfall, soil and costs. Historical scenarios only. Check local conditions.</p>
             </div>
 
             <!-- Input Form -->
@@ -156,14 +165,27 @@
                     </div>
                 </div>
 
-                <div class="mt-5">
-                    <label class="block font-medium mb-2" for="scenario" data-translate-key="rain"></label>
-                    <select id="scenario" class="bg-green-50 w-full rounded-lg p-3">
-                        <option value="0" data-translate-key="dry"></option>
-                        <option value="1" selected data-translate-key="normal"></option>
-                        <option value="2" data-translate-key="wet"></option>
-                    </select>
+                <div class="planning">
+                    <label><span data-translate-key="rain"></span>
+                        <select id="scenario">
+                            <option value="0" data-translate-key="dry"></option>
+                            <option value="1" selected data-translate-key="normal"></option>
+                            <option value="2" data-translate-key="wet"></option>
+                        </select>
+                    </label>
+                    <label><span data-translate-key="month"></span><select id="plantMonth"></select></label>
+                    <label><span data-translate-key="irrigation"></span> (<span id="irrigationUnit"></span>)
+                        <input id="irrigation" type="number" min="0" max="2000" step="any" value="0" required>
+                    </label>
+                    <label><span data-translate-key="sort"></span>
+                        <select id="order">
+                            <option value="water" data-translate-key="water"></option>
+                            <option value="soil" data-translate-key="suitability"></option>
+                            <option value="net" data-translate-key="net"></option>
+                        </select>
+                    </label>
                 </div>
+                <p class="mt-3 text-sm text-gray-600" data-translate-key="rainInfo"></p>
                 <div id="error" class="hidden text-red-600 bg-red-100 p-3 rounded-lg mt-4"></div>
                 <div class="mt-8 text-center"><button id="predictBtn" data-translate-key="analyze_button" class="bg-green-600 text-white font-bold py-3 px-10 rounded-lg hover:bg-green-700">Analyze & Predict</button></div>
             </div>
@@ -175,7 +197,7 @@
                     <h3 data-translate-key="results_title" class="text-2xl font-bold text-gray-800">Analysis Results</h3>
                     <button id="saveResultsBtn" data-translate-key="save_button" class="bg-blue-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700">Save Results</button>
                 </div>
-                 <div id="analysis-content" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                 <div id="comparison" aria-live="polite" class="p-5 bg-green-50 text-green-900"></div><div id="analysis-content" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     <div class="lg:col-span-1 space-y-8"><div id="weather-card" class="bg-white p-6 rounded-b-2xl lg:rounded-bl-2xl lg:rounded-tr-none shadow-lg"></div><div id="fertility-card" class="bg-white p-6 rounded-2xl shadow-lg"><h3 data-translate-key="fertility_title" class="text-xl font-bold text-gray-800 mb-4">Soil Fertility Analysis</h3><div id="nutrient-chart-container" class="w-full"></div><div id="fertilizer-recs" class="text-gray-700 mt-4"></div></div></div>
                     <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-lg"><h3 data-translate-key="recommendations_title" class="text-xl font-bold text-gray-800 mb-4">Top Crop Recommendations</h3><div id="recommendations-container" class="space-y-4"></div><div id="show-more-container" class="text-center mt-6"></div></div>
                  </div>
