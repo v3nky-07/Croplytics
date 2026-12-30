@@ -15,7 +15,7 @@ app.use(express.json());
 require('./feeds').register(app);
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.use(['/api/crops', '/api/user'], (req, res, next) => {
+app.use('/api/user', (req, res, next) => {
     try {
         initializeFirebase();
     } catch {
@@ -50,6 +50,7 @@ const cropData = require('./crop-data');
 app.get('/api/crops/:state', async (req, res) => {
     const state = req.params.state;
     try {
+        initializeFirebase();
         const snapshot = await admin.firestore().collection('crops').where('state', '==', state).get();
         const crops = [];
         snapshot.forEach(doc => {
@@ -61,7 +62,11 @@ app.get('/api/crops/:state', async (req, res) => {
         }
         res.json(crops);
     } catch (error) {
-        console.error("Error fetching crop data:", error);
+        // Preserve public sample access without bypassing auth on user data.
+        if (Object.hasOwn(cropData, state)) {
+            res.set('X-Crop-Source', 'bundled');
+            return res.json(cropData[state]);
+        }
         res.status(500).send("Server error");
     }
 });

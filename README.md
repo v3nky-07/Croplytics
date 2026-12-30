@@ -1,6 +1,26 @@
 # Grainwala 3.0
 
-A multilingual crop planning tool for India. Compare soil fit, historic yield scenarios, estimated water gaps and farm budgets across crops.
+[Open Grainwala](https://grainwala.vercel.app/) · [Model results](model/evaluation.json) · [Automated checks](https://github.com/v3nky-07/Grainwala/actions)
+
+How much would a wetter year change a rice harvest in Tamil Nadu? Grainwala compares historical rainfall scenarios, soil suitability, water requirements and budgets for Indian farms in 11 languages. It is an exploratory prototype.
+
+## Try it in 60 seconds
+
+Select **Try a sample farm** and find **Rice (Paddy)**. Compare **Typical** and **Wet** for the two-acre Chennai example. These are rounded results from the bundled data with June planting and zero irrigation.
+
+| Annual rain scenario | Estimated rice harvest | Seasonal water gap | Gross revenue at the sample price |
+| --- | ---: | ---: | ---: |
+| Dry | 2.77 t | 308–558 mm | ₹63,644 |
+| Typical | 2.78 t | 286–536 mm | ₹63,855 |
+| Wet | 2.71 t | 250–500 mm | ₹62,258 |
+
+The wet scenario narrows the water gap while its harvest estimate falls slightly. The water calculation uses monthly rainfall and crop requirements. The yield calculation uses historical state data. Changing irrigation affects only the water balance. These figures cannot establish how an individual field will respond.
+
+## Why keep a simple baseline?
+
+Across 126 historical observations, the five-observation average had a mean absolute error of **2.79 t/ha**. Extra Trees scored **2.85 t/ha**. Trees did better for 10 of 16 crops, but large errors on high-yield crops affected the combined score. The dashboard keeps the historical baseline with a rainfall adjustment and shows the tree estimate separately. [Inspect the method and limitations](model/README.md).
+
+The original project was revisited with AI-assisted development, including implementation, testing and documentation. The repository includes reproducible evaluation code and sample data so readers can check the results.
 
 ![Grainwala farmland illustration](public/fields.webp)
 

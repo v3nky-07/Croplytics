@@ -1,6 +1,6 @@
 # Grainwala on your Windows laptop
 
-This walkthrough assumes you installed Git for Windows and are starting on a new computer. Your upgraded project is on **development/grainwala-3.0**. The production branch **main** still has an older version at the time of writing. Keep the two separate until the preview has been reviewed.
+This walkthrough assumes you installed Git for Windows and are starting on a new computer. Your upgraded project is on **development/grainwala-3.0**. The production branch **main** tracks releases. Keep the two separate until the preview has been reviewed.
 
 ## 1. Get your copy
 
