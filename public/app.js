@@ -73,8 +73,8 @@ import {estimate} from './estimate.js';
         document.documentElement.lang=code;extras.localize();
         byId('focusCrop').setAttribute?.('aria-label',t.recommendations_title);
         byId('question').setAttribute?.('aria-label',t.ask); calendar();
-        document.title='Grainwala · '+t.main_title;
-        localStorage.setItem('grainwala-lang',code);
+        document.title='Farmetrics · '+t.main_title;
+        localStorage.setItem('farmetrics-lang',code);
         document.querySelectorAll('[data-translate-key]').forEach(el=>el.textContent=t[el.dataset.translateKey]);
         document.querySelectorAll('[data-translate-key-placeholder]').forEach(el=>el.placeholder=t[el.dataset.translateKeyPlaceholder]);
         document.querySelectorAll('#state option,#state_adv option').forEach(el=>{
@@ -477,7 +477,7 @@ import {estimate} from './estimate.js';
         dom.predictBtn.click();
     });
             // --- INITIALIZATION & EVENT LISTENERS ---
-            const savedLang = Object.keys(translations).find(l=>l===localStorage.getItem('grainwala-lang')) || 'en';
+            const savedLang = Object.keys(translations).find(l=>l===(localStorage.getItem('farmetrics-lang') ?? localStorage.getItem('grainwala-lang'))) || 'en';
             dom.languageSelector.value = savedLang;
             setLanguage(savedLang);
             setInputMode('simple');

@@ -1,8 +1,8 @@
-# Grainwala 3.0
+# Farmetrics 3.0
 
-[Open Grainwala](https://grainwala.vercel.app/) · [Model results](model/evaluation.json) · [Automated checks](https://github.com/v3nky-07/Grainwala/actions)
+[Open Farmetrics](https://grainwala.vercel.app/) · [Model results](model/evaluation.json) · [Automated checks](https://github.com/v3nky-07/Grainwala/actions)
 
-How much would a wetter year change a rice harvest in Tamil Nadu? Grainwala compares historical rainfall scenarios, soil suitability, water requirements and budgets for Indian farms in 11 languages. It is an exploratory prototype.
+How much would a wetter year change a rice harvest in Tamil Nadu? Farmetrics compares historical rainfall scenarios, soil suitability, water requirements and budgets for Indian farms in 11 languages. It is an exploratory prototype.
 
 ## Try it in 60 seconds
 
@@ -22,7 +22,7 @@ Across 126 historical observations, the five-observation average had a mean abso
 
 The original project was revisited with AI-assisted development, including implementation, testing and documentation. The repository includes reproducible evaluation code and sample data so readers can check the results.
 
-![Grainwala farmland illustration](public/fields.webp)
+![Farmetrics farmland illustration](public/fields.webp)
 
 **New here?** Start with [Windows, Git and the complete project walkthrough](START-HERE.md). See [model assumptions](model/README.md) and [measured errors by crop](model/evaluation.json).
 

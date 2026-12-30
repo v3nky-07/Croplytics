@@ -139,3 +139,12 @@ assert.equal(ids.thread.children.length,0);
 ids.theme.events.click();
 assert.equal(ids.theme['aria-pressed'],'true');
 console.log('Passed dashboard, local chat and theme checks.');
+assert(html.includes('<title>Farmetrics</title>'));
+assert(html.includes('FARMETRICS &nbsp; / &nbsp; 03'));
+for(const [code,t] of Object.entries(translations)){
+    ids.languageSelector.value=code;
+    ids.languageSelector.events.change();
+    assert.equal(document.title,'Farmetrics · '+t.main_title);
+    assert(t.footer_text.includes('Farmetrics'),code);
+}
+console.log('Farmetrics titles and footers verified in all 11 languages.');
