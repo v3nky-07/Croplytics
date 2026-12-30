@@ -20,7 +20,7 @@ The wet scenario narrows the water gap while its harvest estimate falls slightly
 
 Across 126 historical observations, the five-observation average had a mean absolute error of **2.79 t/ha**. Extra Trees scored **2.85 t/ha**. Trees did better for 10 of 16 crops, but large errors on high-yield crops affected the combined score. The dashboard keeps the historical baseline with a rainfall adjustment and shows the tree estimate separately. [Inspect the method and limitations](model/README.md).
 
-The original project was revisited with AI-assisted development, including implementation, testing and documentation. The repository includes reproducible evaluation code and sample data so readers can check the results.
+Development of this version included AI assistance with code, tests and documentation. The [evaluation scripts](model/) and sample data are included so you can check the results yourself.
 
 ![Croplytics farmland illustration](public/fields.webp)
 
