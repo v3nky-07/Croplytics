@@ -4,6 +4,12 @@
 
 How much would a wetter year change a rice harvest in Tamil Nadu? Croplytics compares historical rainfall scenarios, soil suitability, water requirements and budgets for Indian farms in 11 languages. It is an exploratory prototype.
 
+## How it started
+
+Croplytics began as **Grainwala**, a project by **Team IDEA ENGINE** at SRM Institute of Science and Technology, Vadapalani Campus, Chennai. The campus nominated the six-member team for **Smart India Hackathon 2025**. The team took on problem **SIH25044**, *AI-Powered Crop Yield Prediction and Optimization*.
+
+After the hackathon project, team member **Venkat Vishal Guddanti** continued developing the prototype as Croplytics. Version 3.0 lets you change one assumption at a time and see what happens to harvest estimates, water needs and potential returns. The example below shows why those numbers can move in different directions.
+
 ## Try it in 60 seconds
 
 Select **Try a sample farm** and find **Rice (Paddy)**. Compare **Typical** and **Wet** for the two-acre Chennai example. These are rounded results from the bundled data with June planting and zero irrigation.
@@ -20,7 +26,7 @@ The wet scenario narrows the water gap while its harvest estimate falls slightly
 
 Across 126 historical observations, the five-observation average had a mean absolute error of **2.79 t/ha**. Extra Trees scored **2.85 t/ha**. Trees did better for 10 of 16 crops, but large errors on high-yield crops affected the combined score. The dashboard keeps the historical baseline with a rainfall adjustment and shows the tree estimate separately. [Inspect the method and limitations](model/README.md).
 
-The original project was revisited with AI-assisted development, including implementation, testing and documentation. The repository includes reproducible evaluation code and sample data so readers can check the results.
+Development of this version included AI assistance with code, tests and documentation. The [evaluation scripts](model/) and sample data are included so you can check the results yourself.
 
 ![Croplytics farmland illustration](public/fields.webp)
 
