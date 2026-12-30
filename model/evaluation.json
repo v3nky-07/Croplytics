@@ -1,49 +1,89 @@
 {
   "overall": {
-    "n": 102,
-    "baseline": 3.3915,
-    "trees": 3.4257
+    "n": 126,
+    "baseline": 2.7863,
+    "trees": 2.8499
   },
   "byCrop": {
     "Wheat": {
       "n": 15,
       "baseline": 0.4529,
-      "trees": 0.2116
+      "trees": 0.2883
     },
     "Rice (Paddy)": {
       "n": 27,
       "baseline": 0.2326,
-      "trees": 0.2132
+      "trees": 0.1914
     },
     "Maize": {
       "n": 6,
       "baseline": 0.4494,
-      "trees": 0.2505
+      "trees": 0.3083
     },
     "Sugarcane": {
       "n": 18,
       "baseline": 6.7432,
-      "trees": 7.2993
+      "trees": 7.4638
+    },
+    "Bajra (Pearl Millet)": {
+      "n": 3,
+      "baseline": 0.2668,
+      "trees": 0.2323
     },
     "Potato": {
       "n": 6,
       "baseline": 3.9882,
-      "trees": 4.3129
+      "trees": 3.7452
+    },
+    "Lentil (Masoor)": {
+      "n": 3,
+      "baseline": 0.2526,
+      "trees": 0.0903
     },
     "Groundnut": {
       "n": 9,
       "baseline": 0.4632,
-      "trees": 0.4449
+      "trees": 0.4665
+    },
+    "Castor": {
+      "n": 3,
+      "baseline": 0.2814,
+      "trees": 0.2957
     },
     "Banana": {
       "n": 15,
       "baseline": 11.9895,
-      "trees": 11.8031
+      "trees": 12.0948
     },
     "Soybean": {
       "n": 6,
       "baseline": 0.1414,
+      "trees": 0.1199
+    },
+    "Jowar (Sorghum)": {
+      "n": 3,
+      "baseline": 0.1182,
       "trees": 0.1125
+    },
+    "Gram (Chickpea)": {
+      "n": 3,
+      "baseline": 0.3485,
+      "trees": 0.2978
+    },
+    "Ragi (Finger Millet)": {
+      "n": 3,
+      "baseline": 0.3263,
+      "trees": 0.3604
+    },
+    "Pepper": {
+      "n": 3,
+      "baseline": 0.0183,
+      "trees": 0.0115
+    },
+    "Cardamom": {
+      "n": 3,
+      "baseline": 0.1017,
+      "trees": 0.1302
     }
   }
 }

@@ -53,9 +53,22 @@ for state,crops in profiles.items():
         if len(data)<12 or data[-1,0]<2015:continue
         samples[name].append((state,data))
 
+# Pool lag examples across all reporting states for the same commodity.
+# Only export predictions for the existing regional profiles.
+pool=defaultdict(list)
+for name in samples:
+    for (state,crop),years in groups.items():
+        if crop != aliases.get(name,name): continue
+        rows=[]
+        for year,parts in sorted(years.items()):
+            area,prod,rain=np.array(parts).T
+            if area.sum()>=100 and 0<prod.sum()/area.sum()<200:
+                rows.append([year,np.median(rain),prod.sum()/area.sum()])
+        if len(rows)>=6: pool[name].append(np.array(rows))
+
 def forest(name,cutoff):
     X=[];Y=[]
-    for _,series in samples[name]:
+    for series in pool[name]:
         rows=series[series[:,0]<cutoff]
         for j in range(5,len(rows)):
             X.append(xrow(rows[:j]))

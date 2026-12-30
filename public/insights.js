@@ -26,15 +26,15 @@ export function scout(crop,hourly,now=Date.now()){
     return complete?'noAlert':'unknown';
 }
 
-export function smapURL(layer,lat,lon){
+export function smapURL(layer,lat,lon,scale=1){
     const params=new URLSearchParams({SERVICE:'WMS',VERSION:'1.3.0',REQUEST:'GetMap',LAYERS:layer.name,
-        STYLES:'',CRS:'EPSG:4326',BBOX:[lat-2,lon-3,lat+2,lon+3].join(','),WIDTH:600,HEIGHT:400,FORMAT:'image/png'});
+        STYLES:'',CRS:'EPSG:4326',BBOX:[lat-2*scale,lon-3*scale,lat+2*scale,lon+3*scale].join(','),WIDTH:600,HEIGHT:400,FORMAT:'image/png'});
     if(layer.date)params.set('TIME',layer.date);
     return 'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?'+params;
 }
 
 // Local nearest-neighbor retrieval. Unicode character n-grams work without
-// a remote translation API. No questions or user profiles leave the browser.
+// a remote translation API. This retrieval step runs entirely in the browser.
 const topics={
     yield:['yield','total_yield','range','tree','delta','harvest prediction production output quantity tonnes'],
     gap:['gap','water','irrigation','rain','need','water irrigation rainfall deficit need'],

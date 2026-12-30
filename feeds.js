@@ -92,3 +92,25 @@ function register(app){
     });
 }
 module.exports={register,discover,quotes,market};
+
+// Key-free city lookup and hourly forecast for connected local runs.
+async function outlook(city,state){
+    if(!Object.hasOwn(profiles,state)||!city.trim()||city.length>90)throw Error();
+    return cached('outlook:'+state+':'+city,30,async()=>{
+        const geo=new URL('https://geocoding-api.open-meteo.com/v1/search');
+        geo.search=new URLSearchParams({name:city.trim(),countryCode:'IN',count:30,language:'en'});
+        const norm=s=>s?.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+        const point=(await request(geo)).results?.find(p=>p.country_code==='IN'&&norm(p.admin1)===norm(state));
+        if(!point)throw Error();
+        const {latitude:lat,longitude:lon}=point;
+        const url=new URL('https://api.open-meteo.com/v1/forecast');
+        url.search=new URLSearchParams({latitude:lat,longitude:lon,timezone:'Asia/Kolkata',forecast_days:5,
+            timeformat:'unixtime',hourly:'temperature_2m,relative_humidity_2m,precipitation'});
+        const {hourly:h}=await request(url);
+        const list=h.time.flatMap((dt,i)=>Number.isFinite(h.temperature_2m[i])&&Number.isFinite(h.precipitation[i])?
+            [{dt,main:{temp:h.temperature_2m[i],humidity:h.relative_humidity_2m[i]},rain:{'1h':h.precipitation[i]}}]:[]);
+        if(!list.length)throw Error();
+        return {city:{coord:{lat,lon},name:point.name},source:'Open-Meteo',list};
+    });
+}
+module.exports.outlook=outlook;

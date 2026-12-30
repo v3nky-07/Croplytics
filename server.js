@@ -10,6 +10,7 @@ const port = process.env.PORT || 3000;
 const WEATHER_API_KEY = process.env.WEATHER_API_KEY?.trim();
 
 // --- Middleware ---
+app.use('/api/user/advice',express.json({limit:'1400kb'}));
 app.use(express.json());
 require('./feeds').register(app);
 app.use(express.static(path.join(__dirname, 'public')));
@@ -39,7 +40,9 @@ const verifyToken = async (req, res, next) => {
     }
 };
 
-// --- API Routes ---
+const advisor=require('./advisor.cjs');
+app.get('/api/user/advice',verifyToken,(req,res)=>res.set('Cache-Control','no-store').json({enabled:advisor.allowed(req.user.uid)}));
+app.post('/api/user/advice',verifyToken,advisor.advise);
 
 const cropData = require('./crop-data');
 
@@ -66,25 +69,20 @@ app.get('/api/crops/:state', async (req, res) => {
 // GET Weather Data (Corrected)
 app.get('/api/weather/:city', async (req, res) => {
     const city = req.params.city;
-    // This check is now corrected to only fail if the key is a placeholder
-    if (!WEATHER_API_KEY || WEATHER_API_KEY === "YOUR_OPENWEATHERMAP_API_KEY") {
-        return res.status(500).json({ error: "Weather API key is not configured on the server." });
-    }
-    const url = `https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(city)},IN&appid=${WEATHER_API_KEY}&units=metric`;
-    try {
-        // Modern Node.js has fetch built-in, no need for node-fetch
-        const weatherResponse = await fetch(url,{signal:AbortSignal.timeout(6500)});
-        const weatherData = await weatherResponse.json();
-        
-        if (String(weatherData.cod) !== "200") {
-            const errorMessage = weatherData.message || `Could not find weather for city: ${city}. Please check spelling.`;
-            return res.status(weatherResponse.status === 404 ? 404 : 502).json({ error: errorMessage });
-        }
-        res.json(weatherData);
-    } catch (error) {
-        console.error("Weather feed unavailable");
-        res.status(500).send("Server error while fetching weather.");
-    }
+    const fallback=async()=>{
+        try{return res.json(await require('./feeds').outlook(city,req.query.state));}
+        catch{return res.status(503).json({error:'Forecast unavailable'});}
+    };
+    if(!WEATHER_API_KEY)return fallback();
+    try{
+        const url=new URL('https://api.openweathermap.org/data/2.5/forecast');
+        url.search=new URLSearchParams({q:city+',IN',appid:WEATHER_API_KEY,units:'metric'});
+        const response=await fetch(url,{signal:AbortSignal.timeout(4500)});
+        if(!response.ok)return fallback();
+        const data=await response.json();
+        if(!data.list?.length)return fallback();
+        res.json({...data,source:'OpenWeather'});
+    }catch{return fallback();}
 });
 
 // Protected User Data Routes

@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "demo": "node demo.cjs",
-    "test": "node tests/preview.mjs && node tests/feeds.mjs"
+    "test": "node tests/preview.mjs && node tests/feeds.mjs && node tests/dashboard.mjs",
+    "live": "node demo.cjs --live"
   },
   "keywords": [],
   "author": "",

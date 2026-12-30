@@ -128,3 +128,14 @@ for(const [code,t] of Object.entries(translations)){
     }
 }
 console.log('Rainfall cards update the shared scenario in all languages.');
+assert.equal(ids.metrics.children.length,4);
+assert.equal(ids.bars.children.length,cards.children.length);
+assert.equal(ids.ticker.children.length,cards.children.length+1);
+ids.question.value=translations.te.yield;
+ids.askForm.events.submit({preventDefault(){}});
+assert(ids.thread.text().includes(translations.te.yield));
+ids.clearChat.events.click();
+assert.equal(ids.thread.children.length,0);
+ids.theme.events.click();
+assert.equal(ids.theme['aria-pressed'],'true');
+console.log('Passed dashboard, local chat and theme checks.');

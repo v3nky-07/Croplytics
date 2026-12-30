@@ -1,4 +1,4 @@
-# Grainwala
+# Grainwala 3.0
 
 A multilingual crop planning tool for India. Compare soil fit, historic yield scenarios, estimated water gaps and farm budgets across crops.
 
@@ -17,13 +17,19 @@ npm.cmd run demo
 
 Open [the local demo](http://127.0.0.1:3000) and select **Try a sample farm**. The demo uses bundled records and skips sign-in, cloud writes and live feeds. No npm installation, keys or bills are required for this mode. Stop it with Ctrl+C.
 
+## Connected preview
+
+Run `npm.cmd run live` instead of the demo to request Open-Meteo weather and geocoding plus regional NASA imagery with no sign-in. City and state are used to locate the forecast. Data availability varies. Check the returned city. For local mandi quotes set DATA_GOV_IN_API_KEY privately in .env and run `node --env-file=.env demo.cjs --live`. Choose a market card, check the variety and date, choose a quote and press Apply. Sample figures remain in use until you apply a price.
+
+Use the moon button to change theme. Select a crop in the suitability chart to jump to its details. Open Field watch to pan and zoom regional imagery. Select Print / Save PDF and choose Save as PDF in your browser. The report excludes private chat and login information.
+
 ## What you can compare
 
 - Enter measured soil values or explore a simplified soil profile. Compare crops by water deficit, soil match or estimated net return.
 - Change planting month, monthly net irrigation, or historical rainfall. See a breakdown of the water gap, yield and estimated gross revenue.
 - Expand a crop to set local prices, cultivation costs and optional water assumptions. With an authorized data.gov.in key, review recent mandi quotes before applying one.
-- Compare historical estimates against an experimental Extra Trees model. It has outputs for 34 state and crop combinations across eight crops. Baseline-plus-rainfall estimates cover 42 combinations. Other cards use fixed samples.
-- Use the local assistant in 11 interface languages. It retrieves the closest topic and reads the selected crop's actual result. It cannot answer general farming questions.
+- Compare historical estimates against an experimental Extra Trees model. It has outputs for 42 state and crop combinations across 16 crops. Baseline-plus-rainfall estimates cover 42 combinations. Other cards use fixed samples.
+- Use the local assistant in 11 interface languages. It retrieves the closest topic and reads the selected crop's actual result. With optional Gemini access, you can also ask free-form questions and attach a leaf photo.
 - In the connected version, field watch uses a city forecast for crop-specific scouting flags. It separately shows modelled soil moisture and requests a NASA regional map where supported.
 
 ## What the numbers mean
@@ -37,7 +43,10 @@ Use Node.js 24, then run `npm ci` and `node --env-file=.env server.js`. For Verc
 | Server variable | Purpose |
 | --- | --- |
 | FIREBASE_SERVICE_ACCOUNT_JSON | One-line service account JSON for the same Firebase project as the web config. Required for Firestore and saved results. |
-| WEATHER_API_KEY | OpenWeather five-day forecast. Its city coordinates also locate field watch. |
+| GEMINI_API_KEY | Optional server-only key for Google Gemini. |
+| GEMINI_MODEL | A current image-capable Gemini model ID available to your account, without the models/ prefix. |
+| AI_ALLOWED_UIDS | Comma-separated Firebase Authentication user IDs permitted to call Gemini. |
+| WEATHER_API_KEY | Optional OpenWeather five-day forecast. Its city coordinates also locate field watch. |
 | DATA_GOV_IN_API_KEY | Optional. Obtain approved access to the [daily mandi price resource](https://www.data.gov.in/apis/9ef84268-d588-465a-a308-a864a43d0070). |
 
 Never store server credentials under public, in git or in a screenshot. Firebase web configuration identifies the project. Enforce access through Firebase rules and server-side authorization. Review access, usage limits and provider licences before production. Old credentials exposed in earlier versions must remain revoked.
@@ -50,3 +59,11 @@ Never store server credentials under public, in git or in a screenshot. Firebase
 - The [Hutton weather screen](https://potatoes.ahdb.org.uk/development-and-implementation-of-a-new-national-warning-system-for-potato-late-blight-in-great-britain-hutton-criteria) originated in Great Britain. The [soybean mite scouting reference](https://extension.umn.edu/agriculture/crop-production/soybean/managing-spider-mite-on-soybean) supports monitoring during hot dry conditions. Our two-day 32°C and under 1 mm per day screen is an illustrative heuristic. Neither flag is validated for local farms in India. Absence of a flag does not rule out disease or pests.
 - [Methods and reproducibility](model/README.md) describe training, source datasets and water calculations. The illustration was generated for this project.
 - A rice blast scouting reminder checks for a humid, cooler early morning and some rain on the same day. This simplified signal uses a subset of [TNAU's rice disease guidance](https://agritech.tnau.ac.in/pdf/8.pdf). Leaf wetness, cultivar and infection are unknown.
+
+## Optional AI and photo checks
+
+In Firebase Authentication → Users, copy your own UID. In Vercel Preview settings add the three AI variables above and redeploy. Sign in, run an analysis, open Farm assistant, select your crop and opt in. Each Ask sends only that question, crop summary and optional re-encoded image to Google Gemini through the server. Prior messages stay in the page for the current session. Clear removes the visible history. Photos must be JPEG, PNG or WebP under 8 MB. Avoid personal information in photos and questions.
+
+The vision feature suggests possibilities for scouting. It has no field-validated diagnostic accuracy. Verify symptoms with a local expert. Do not rely on it for treatment decisions. Check [Gemini image input guidance](https://ai.google.dev/gemini-api/docs/image-understanding), terms, cost and quotas before enabling. The per-user limit of four requests per minute is per running process. Set provider limits and use shared rate limiting before expanding access.
+
+Tests run with Node 24, built-in modules and simulated providers. No credentials are needed. Check GitHub Actions on pushes and pull requests.

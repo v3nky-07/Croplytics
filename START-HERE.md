@@ -1,6 +1,6 @@
 # Grainwala on your Windows laptop
 
-This walkthrough assumes you installed Git for Windows and are starting on a new computer. Your upgraded project is on **fix/vercel-deployment**. The production branch **main** still has an older version at the time of writing. Keep the two separate until the preview has been reviewed.
+This walkthrough assumes you installed Git for Windows and are starting on a new computer. Your upgraded project is on **development/grainwala-3.0**. The production branch **main** still has an older version at the time of writing. Keep the two separate until the preview has been reviewed.
 
 ## 1. Get your copy
 
@@ -18,14 +18,14 @@ Use these commands once. They create a folder named Grainwala under your Windows
 
 ```powershell
 Set-Location $HOME
-git clone --branch fix/vercel-deployment --single-branch https://github.com/v3nky-07/Grainwala.git
+git clone --branch development/grainwala-3.0 --single-branch https://github.com/v3nky-07/Grainwala.git
 Set-Location Grainwala
 git branch --show-current
 git status
 git remote -v
 ```
 
-You should see fix/vercel-deployment and a clean working tree. The remote named origin is the GitHub repository. The download includes earlier commits. Never reuse credentials from older commits.
+You should see development/grainwala-3.0 and a clean working tree. The remote named origin is the GitHub repository. The download includes earlier commits. Never reuse credentials from older commits.
 
 ## 2. Run the website safely
 
@@ -55,7 +55,7 @@ Keep PowerShell open. Go to [http://127.0.0.1:3000](http://127.0.0.1:3000). If t
 | Estimation | public/estimate.js | The app compares each soil value with the crop range. It calculates yield and estimated money separately. |
 | Water | public/plan.js | The selected annual rainfall is split into monthly amounts. The app estimates usable rain and subtracts it and irrigation from monthly demand. It adds up remaining deficits. |
 | Field and price feeds | feeds.js | The server gets market quotes and city-level weather data, then discovers NASA imagery. Keeping the government API key here prevents it from appearing in the browser. |
-| Assistant | public/insights.js and app.js | Local text matching finds the nearest topic. The response uses selected crop results. It has no general-purpose language model. |
+| Assistant | public/insights.js and app.js | Local text matching finds the nearest topic. The response uses selected crop results. For opt-in photo and text analysis see the Gemini setup in README.md. |
 | Save | server.js and firebase.js | Firebase signs in the user. The server verifies their token, uses the verified ID and saves under userResults / UID / results. |
 | Local demo | demo.cjs | A lightweight alternative server supplies sample crop records only and disables sign-in. |
 
@@ -111,15 +111,15 @@ git push -u origin venky/first-ui-change
 
 Sign in through the GitHub browser prompt if asked. Never paste passwords or access tokens into chat. Only the file you staged is included. Check the displayed diff for private information before committing. If a staged file was a mistake, use git restore --staged followed by the filename. This keeps the edit on disk.
 
-Open [GitHub pull requests](https://github.com/v3nky-07/Grainwala/pulls). Pick **New pull request** and set **base** to **fix/vercel-deployment** and **compare** to **venky/first-ui-change**. Review Files changed. When Vercel finishes, compare the commit ID in Deployments with the short ID in git log. Use Visit to view the correct preview. Merge your practice change only when you want it in the shared preview.
+Open [GitHub pull requests](https://github.com/v3nky-07/Grainwala/pulls). Pick **New pull request** and set **base** to **development/grainwala-3.0** and **compare** to **venky/first-ui-change**. Review Files changed. When Vercel finishes, compare the commit ID in Deployments with the short ID in git log. Use Visit to view the correct preview. Merge your practice change only when you want it in the shared preview.
 
 ## 5. Start your next work session
 
 ```powershell
 Set-Location "$HOME\Grainwala"
 git status
-git switch fix/vercel-deployment
-git pull --ff-only origin fix/vercel-deployment
+git switch development/grainwala-3.0
+git pull --ff-only origin development/grainwala-3.0
 git switch -c venky/improve-results
 npm.cmd run demo
 ```
@@ -132,4 +132,4 @@ Use a new branch name for each new task. To continue yesterday's branch use git 
 - For mandi quotes use [the government API page](https://www.data.gov.in/apis/9ef84268-d588-465a-a308-a864a43d0070). Obtain your authorized key and set DATA_GOV_IN_API_KEY in Preview. Redeploy that preview and use the crop's market button. Select a verified grade and date, then apply the budget. If no quotes match, use a local price manually.
 - Preview users can log in and save only with working Firebase configuration. Before wider release, check Firestore rules, confirm the previous exposed keys are revoked, and use separate test data where feasible.
 - On the hosted preview, test weather, unavailable market data, a sample farm, a different language, a saved analysis and a phone-size layout. Check that the actual Vercel domain is one you intend to use.
-- When you decide to release, open a separate pull request from fix/vercel-deployment into main. Review the diff, production secrets and deployment settings. Merging can update the public site automatically. The work in this preview does not require that release.
+- When you decide to release, open a separate pull request from development/grainwala-3.0 into main. Review the diff, production secrets and deployment settings. Merging can update the public site automatically. The work in this preview does not require that release.
