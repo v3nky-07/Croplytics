@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grainwala</title>
+    
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyBy-ok3Vr77_xJKO70i7J80sC_ITjiTFqo",
+            authDomain: "grainwala-db.firebaseapp.com",
+            projectId: "grainwala-db",
+            storageBucket: "grainwala-db.firebasestorage.app",
+            messagingSenderId: "490743639255",
+            appId: "1:490743639255:web:8da49711e5de25155cd492"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        
+        window.firebase = {
+            auth,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword,
+            onAuthStateChanged,
+            signOut
+        };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+<link href="/garden.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- Auth Modal -->
+    <div id="authModal" class="modal fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50 hidden">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <div class="mt-3 text-center">
+                <h3 id="authModalTitle" data-translate-key="login" class="text-lg leading-6 font-medium text-gray-900">Login</h3>
+                <div class="mt-2 px-7 py-3">
+                    <input type="email" id="emailInput" data-translate-key-placeholder="email_placeholder" placeholder="Email" class="w-full px-3 py-2 text-gray-700 border rounded-lg focus:outline-none mb-4">
+                    <input type="password" id="passwordInput" data-translate-key-placeholder="password_placeholder" placeholder="Password" class="w-full px-3 py-2 text-gray-700 border rounded-lg focus:outline-none">
+                    <p id="authError" class="text-red-500 text-sm mt-2 hidden"></p>
+                </div>
+                <div class="items-center px-4 py-3">
+                    <button id="authSubmitBtn" data-translate-key="login" class="px-4 py-2 bg-green-500 text-white text-base font-medium rounded-md w-full shadow-sm hover:bg-green-700">Login</button>
+                    <p class="text-sm text-gray-600 mt-4">
+                        <span id="authToggleText" data-translate-key="no_account">Don't have an account?</span>
+                        <a href="#" id="authToggleLink" data-translate-key="sign_up" class="text-green-600 hover:underline">Sign Up</a>
+                    </p>
+                </div>
+                 <button id="closeModalBtn" class="absolute top-0 right-0 mt-4 mr-4 text-gray-400 hover:text-gray-600">&times;</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-white shadow-md">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <h1><span class="seed" aria-hidden="true"></span>Grainwala </h1>
+            <nav class="flex items-center gap-4"><button id="theme" type="button">☾</button>
+                <div class="relative">
+                    <select id="languageSelector" class="bg-gray-100 border-gray-300 text-gray-700 text-sm rounded-lg p-2.5">
+                        <option value="en">English</option>
+                        <option value="hi">हिन्दी</option>
+                        <option value="ta">தமிழ்</option>
+                        <option value="te">తెలుగు</option>
+                        <option value="bn">বাংলা</option>
+                        <option value="mr">मराठी</option>
+                        <option value="kn">ಕನ್ನಡ</option>
+                        <option value="ml">മലയാളം</option>
+                        <option value="pa">ਪੰਜਾਬੀ</option>
+                        <option value="gu">ગુજરાતી</option>
+                        <option value="or">ଓଡ଼ିଆ</option>
+                    </select>
+                </div>
+                <span id="userStatus" class="hidden text-sm text-gray-700"></span>
+                <button id="loginBtn" data-translate-key="login" class="bg-green-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-green-700">Login</button>
+                <button id="signupBtn" data-translate-key="sign_up" class="bg-gray-200 text-gray-800 font-bold py-2 px-4 rounded-lg hover:bg-gray-300">Sign Up</button>
+                <button id="logoutBtn" data-translate-key="logout" class="hidden bg-red-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-red-700">Logout</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-6 py-12">
+        <div class="flex flex-col items-center">
+            <section class="hero"><span class="kicker">GRAINWALA &nbsp; / &nbsp; 03</span>
+                <h2 data-translate-key="main_title" class="text-4xl md:text-5xl font-extrabold text-gray-800 mb-4">Plan your growing season</h2>
+                <p data-translate-key="main_subtitle" class="text-lg text-gray-600">Compare rainfall, soil and costs. Historical scenarios only. Check local conditions.</p>
+                <button id="sample" data-translate-key="demo"></button>
+            </section>
+            <!-- Input Form -->
+            <section id="planner" class="planner"><div class="plannerTitle"><h3 data-translate-key="farm"></h3>
+                <div class="tabs">
+                    <button id="simpleModeBtn" data-translate-key="simple_mode" class="toggle-btn active w-1/2 py-2 text-sm font-medium rounded-md">Simple Mode</button>
+                    <button id="advancedModeBtn" data-translate-key="advanced_mode" class="toggle-btn w-1/2 py-2 text-sm font-medium rounded-md">Advanced Mode</button>
+                </div>
+
+                </div><div id="simpleInputs">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div><label for="city" data-translate-key="q1_city" class="block text-sm font-medium text-gray-700 mb-1">1. Your Nearest City</label><input type="text" id="city" placeholder="" class="w-full p-3 bg-gray-100 border rounded-lg"></div>
+                        <div><label for="state" data-translate-key="q2_state" class="block text-sm font-medium text-gray-700 mb-1">2. Your State</label><select id="state" class="w-full p-3 bg-gray-100 border rounded-lg"><option value="" data-translate-key="select_state">Select State</option><option value="Andhra Pradesh">Andhra Pradesh</option><option value="Assam">Assam</option><option value="Bihar">Bihar</option><option value="Chhattisgarh">Chhattisgarh</option><option value="Gujarat">Gujarat</option><option value="Haryana">Haryana</option><option value="Himachal Pradesh">Himachal Pradesh</option><option value="Jharkhand">Jharkhand</option><option value="Karnataka">Karnataka</option><option value="Kerala">Kerala</option><option value="Madhya Pradesh">Madhya Pradesh</option><option value="Maharashtra">Maharashtra</option><option value="Odisha">Odisha</option><option value="Punjab">Punjab</option><option value="Rajasthan">Rajasthan</option><option value="Sikkim">Sikkim</option><option value="Tamil Nadu">Tamil Nadu</option><option value="Telangana">Telangana</option><option value="Uttar Pradesh">Uttar Pradesh</option><option value="Uttarakhand">Uttarakhand</option><option value="West Bengal">West Bengal</option></select></div>
+                        <div><label for="acres" data-translate-key="q3_acres" class="block text-sm font-medium text-gray-700 mb-1">3. Farm Size (Acres)</label><input type="number" id="acres" placeholder="5" class="w-full p-3 bg-gray-100 border rounded-lg"></div>
+                        <div><label for="soilColor" data-translate-key="q4_color" class="block text-sm font-medium text-gray-700 mb-1">4. Soil Color</label><select id="soilColor" class="w-full p-3 bg-gray-100 border rounded-lg"><option value="" data-translate-key="select_color">Select Color</option><option value="black" data-translate-key="color_black">Black / Dark Grey</option><option value="red" data-translate-key="color_red">Red / Reddish-Brown</option><option value="brown" data-translate-key="color_brown">Brown / Light Brown</option><option value="sandy" data-translate-key="color_sandy">Yellow / Sandy</option></select></div>
+                        <div><label for="soilTexture" data-translate-key="q5_texture" class="block text-sm font-medium text-gray-700 mb-1">5. Soil Texture</label><select id="soilTexture" class="w-full p-3 bg-gray-100 border rounded-lg"><option value="" data-translate-key="select_texture">Select Texture</option><option value="sticky" data-translate-key="texture_sticky">Sticky & holds shape</option><option value="gritty" data-translate-key="texture_gritty">Gritty & falls apart</option><option value="smooth" data-translate-key="texture_smooth">Smooth & silky</option></select></div>
+                        <div><label for="soilDrainage" data-translate-key="q6_drainage" class="block text-sm font-medium text-gray-700 mb-1">6. Water Drainage</label><select id="soilDrainage" class="w-full p-3 bg-gray-100 border rounded-lg"><option value="" data-translate-key="select_drainage">Select Drainage</option><option value="slow" data-translate-key="drainage_slow">Stays wet for long</option><option value="fast" data-translate-key="drainage_fast">Dries out quickly</option><option value="medium" data-translate-key="drainage_medium">Stays moist</option></select></div>
+                    </div>
+                </div>
+
+                <div id="advancedInputs" class="hidden">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div><label for="city_adv" data-translate-key="q1_city" class="block text-sm font-medium text-gray-700 mb-1">Your Nearest City</label><input type="text" id="city_adv" placeholder="" class="w-full p-3 bg-gray-100 border rounded-lg"></div>
+                        <div><label for="state_adv" data-translate-key="state_label" class="block text-sm font-medium text-gray-700 mb-1">State</label><select id="state_adv" class="w-full p-3 bg-gray-100 border rounded-lg"><option value="" data-translate-key="select_state">Select State</option><option value="Andhra Pradesh">Andhra Pradesh</option><option value="Assam">Assam</option><option value="Bihar">Bihar</option><option value="Chhattisgarh">Chhattisgarh</option><option value="Gujarat">Gujarat</option><option value="Haryana">Haryana</option><option value="Himachal Pradesh">Himachal Pradesh</option><option value="Jharkhand">Jharkhand</option><option value="Karnataka">Karnataka</option><option value="Kerala">Kerala</option><option value="Madhya Pradesh">Madhya Pradesh</option><option value="Maharashtra">Maharashtra</option><option value="Odisha">Odisha</option><option value="Punjab">Punjab</option><option value="Rajasthan">Rajasthan</option><option value="Sikkim">Sikkim</option><option value="Tamil Nadu">Tamil Nadu</option><option value="Telangana">Telangana</option><option value="Uttar Pradesh">Uttar Pradesh</option><option value="Uttarakhand">Uttarakhand</option><option value="West Bengal">West Bengal</option></select></div>
+                        <div><label for="acres_adv" data-translate-key="q3_acres" class="block text-sm font-medium text-gray-700 mb-1">Farm Size (Acres)</label><input type="number" id="acres_adv" placeholder="5" class="w-full p-3 bg-gray-100 border rounded-lg"></div>
+                        <div><label for="ph_adv" data-translate-key="ph_label" class="block text-sm font-medium text-gray-700 mb-1">Soil pH</label><input type="number" id="ph_adv" step="0.1" placeholder="6.5" class="w-full p-3 bg-gray-100 border rounded-lg"></div>
+                        <div><label for="nitrogen_adv" data-translate-key="n_label" class="block text-sm font-medium text-gray-700 mb-1">Nitrogen (N) kg/ha</label><input type="number" id="nitrogen_adv" placeholder="120" class="w-full p-3 bg-gray-100 border rounded-lg"></div>
+                        <div><label for="phosphorus_adv" data-translate-key="p_label" class="block text-sm font-medium text-gray-700 mb-1">Phosphorus (P) kg/ha</label><input type="number" id="phosphorus_adv" placeholder="50" class="w-full p-3 bg-gray-100 border rounded-lg"></div>
+                        <div><label for="potassium_adv" data-translate-key="k_label" class="block text-sm font-medium text-gray-700 mb-1">Potassium (K) kg/ha</label><input type="number" id="potassium_adv" placeholder="50" class="w-full p-3 bg-gray-100 border rounded-lg"></div>
+                    </div>
+                </div>
+
+                <div class="planning">
+                    <label><span data-translate-key="rain"></span>
+                        <select id="scenario">
+                            <option value="0" data-translate-key="dry"></option>
+                            <option value="1" selected data-translate-key="normal"></option>
+                            <option value="2" data-translate-key="wet"></option>
+                        </select>
+                    </label>
+                    <label><span data-translate-key="month"></span><select id="plantMonth"></select></label>
+                    <label><span data-translate-key="irrigation"></span> (<span id="irrigationUnit"></span>)
+                        <input id="irrigation" type="number" min="0" max="2000" step="any" value="0" required>
+                    </label>
+                    <label><span data-translate-key="sort"></span>
+                        <select id="order">
+                            <option value="water" data-translate-key="water"></option>
+                            <option value="soil" data-translate-key="suitability"></option>
+                            <option value="net" data-translate-key="net"></option>
+                        </select>
+                    </label>
+                </div>
+                <p class="mt-3 text-sm text-gray-600" data-translate-key="rainInfo"></p>
+                <div id="error" class="hidden text-red-600 bg-red-100 p-3 rounded-lg mt-4"></div>
+                <div class="mt-8 text-center"><button id="predictBtn" data-translate-key="analyze_button" class="bg-green-600 text-white font-bold py-3 px-10 rounded-lg hover:bg-green-700">Analyze & Predict</button></div>
+            </section>
+            <div id="loader" class="hidden items-center justify-center mt-8"><div class="loader ease-linear rounded-full border-8 border-t-8 border-gray-200 h-32 w-32"></div></div>
+            
+            <div id="results" class="hidden w-full max-w-5xl mt-8">
+                 <div class="flex justify-between items-center bg-white p-6 md:p-8 rounded-t-2xl shadow-lg border-b">
+                    <h3 data-translate-key="results_title" class="text-2xl font-bold text-gray-800">Analysis Results</h3>
+                    <button id="report"></button><button id="saveResultsBtn" data-translate-key="save_button" class="bg-blue-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700">Save Results</button>
+                </div>
+                 <div id="comparison" aria-live="polite" class="p-5 bg-green-50 text-green-900"></div><div id="metrics"></div>
+                 <div class="jump"><a href="#planner" data-translate-key="farm"></a><a href="#ranking" data-translate-key="recommendations_title"></a><a href="#field" data-translate-key="watch"></a><a href="#prices" data-translate-key="market"></a><a href="#advisor" data-translate-key="assistant"></a></div>
+                 <section id="ranking"><h3 data-translate-key="suitability"></h3><div id="bars"></div></section>
+                 <section id="prices"><h3 data-translate-key="market"></h3><div id="ticker"></div></section>
+                 <div id="analysis-content" class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-1 space-y-8"><div id="weather-card" class="bg-white p-6 rounded-b-2xl lg:rounded-bl-2xl lg:rounded-tr-none shadow-lg"></div><div id="field" aria-live="polite"></div><div id="fertility-card" class="bg-white p-6 rounded-2xl shadow-lg"><h3 data-translate-key="fertility_title" class="text-xl font-bold text-gray-800 mb-4">Soil Fertility Analysis</h3><div id="nutrient-chart-container" class="w-full"></div><div id="fertilizer-recs" class="text-gray-700 mt-4"></div></div></div>
+                    <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-lg"><h3 data-translate-key="recommendations_title" class="text-xl font-bold text-gray-800 mb-4">Top Crop Recommendations</h3><div id="recommendations-container" class="space-y-4"></div><div id="show-more-container" class="text-center mt-6"></div></div>
+                 </div>
+            <section id="advisor">
+                   <div class="advisorHead"><h3 data-translate-key="assistant"></h3><select id="focusCrop" aria-label="Crop"></select></div>
+                   <div id="topics"></div>
+                   <p id="reply" aria-live="polite"></p>
+                   <div id="thread" role="log"></div>
+                   <div id="remote" hidden><label><input id="consent" type="checkbox"><span id="permission"></span></label>
+                   <label><span id="leafLabel"></span><input id="leaf" type="file" accept="image/jpeg,image/png,image/webp" disabled></label></div>
+                   <form id="askForm"><input maxlength="200" id="question" data-translate-key-placeholder="ask" required><button id="sendQuestion" data-translate-key="send"></button><button type="button" id="clearChat"></button></form>
+                 </section>
+            </div>
+
+            <div id="savedResultsSection" class="hidden w-full max-w-4xl mt-12"><h3 data-translate-key="saved_analyses_title" class="text-2xl font-bold text-gray-800 mb-6 text-center">My Saved Farm Analyses</h3><div id="savedResultsContainer" class="space-y-4"></div></div>
+        </div>
+    </main>
+
+    <footer class="bg-white mt-12 py-6 border-t"><div class="container mx-auto text-center text-gray-500"><p data-translate-key="footer_text">&copy; 2025 Grainwala. All Rights Reserved.</p></div></footer>
+
+    <script type="module" src="/app.js"></script>
+</body>
+</html>

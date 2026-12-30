@@ -1,29 +1,28 @@
 const express = require('express');
-const cors = require('cors');
 const path = require('path');
 const admin = require('firebase-admin');
 
-// --- Firebase Admin SDK Setup ---
-const serviceAccount = require('./serviceAccountKey.json');
-
-// Initialize app only if it hasn't been initialized yet
-if (!admin.apps.length) {
-    admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount)
-    });
-}
-
-const db = admin.firestore();
+const initializeFirebase = require('./firebase');
 const app = express();
-const port = 3000;
+const port = process.env.PORT || 3000;
 
 // --- API Keys ---
-const WEATHER_API_KEY = "393b95f259b76cc04d3e799ea3d371f0";
+const WEATHER_API_KEY = process.env.WEATHER_API_KEY?.trim();
 
 // --- Middleware ---
-app.use(cors());
+app.use('/api/user/advice',express.json({limit:'1400kb'}));
 app.use(express.json());
-app.use(express.static(path.join(__dirname, '../frontend')));
+require('./feeds').register(app);
+app.use(express.static(path.join(__dirname, 'public')));
+
+app.use('/api/user', (req, res, next) => {
+    try {
+        initializeFirebase();
+    } catch {
+        return res.status(503).json({error: 'Firebase is not configured correctly.'});
+    }
+    next();
+});
 
 // --- Auth Middleware ---
 const verifyToken = async (req, res, next) => {
@@ -41,20 +40,33 @@ const verifyToken = async (req, res, next) => {
     }
 };
 
-// --- API Routes ---
+const advisor=require('./advisor.cjs');
+app.get('/api/user/advice',verifyToken,(req,res)=>res.set('Cache-Control','no-store').json({enabled:advisor.allowed(req.user.uid)}));
+app.post('/api/user/advice',verifyToken,advisor.advise);
+
+const cropData = require('./crop-data');
 
 // GET Crop Data
 app.get('/api/crops/:state', async (req, res) => {
     const state = req.params.state;
     try {
-        const snapshot = await db.collection('crops').where('state', '==', state).get();
+        initializeFirebase();
+        const snapshot = await admin.firestore().collection('crops').where('state', '==', state).get();
         const crops = [];
         snapshot.forEach(doc => {
             crops.push({ id: doc.id, ...doc.data() });
         });
+        if (!crops.length && Object.hasOwn(cropData, state)) {
+            res.set('X-Crop-Source', 'bundled');
+            return res.json(cropData[state]);
+        }
         res.json(crops);
     } catch (error) {
-        console.error("Error fetching crop data:", error);
+        // Preserve public sample access without bypassing auth on user data.
+        if (Object.hasOwn(cropData, state)) {
+            res.set('X-Crop-Source', 'bundled');
+            return res.json(cropData[state]);
+        }
         res.status(500).send("Server error");
     }
 });
@@ -62,25 +74,20 @@ app.get('/api/crops/:state', async (req, res) => {
 // GET Weather Data (Corrected)
 app.get('/api/weather/:city', async (req, res) => {
     const city = req.params.city;
-    // This check is now corrected to only fail if the key is a placeholder
-    if (!WEATHER_API_KEY || WEATHER_API_KEY === "YOUR_OPENWEATHERMAP_API_KEY") {
-        return res.status(500).json({ error: "Weather API key is not configured on the server." });
-    }
-    const url = `https://api.openweathermap.org/data/2.5/forecast?q=${city},IN&appid=${WEATHER_API_KEY}&units=metric`;
-    try {
-        // Modern Node.js has fetch built-in, no need for node-fetch
-        const weatherResponse = await fetch(url);
-        const weatherData = await weatherResponse.json();
-        
-        if (weatherData.cod !== "200") {
-            const errorMessage = weatherData.message || `Could not find weather for city: ${city}. Please check spelling.`;
-            return res.status(404).json({ error: errorMessage });
-        }
-        res.json(weatherData);
-    } catch (error) {
-        console.error("Error fetching weather data:", error);
-        res.status(500).send("Server error while fetching weather.");
-    }
+    const fallback=async()=>{
+        try{return res.json(await require('./feeds').outlook(city,req.query.state));}
+        catch{return res.status(503).json({error:'Forecast unavailable'});}
+    };
+    if(!WEATHER_API_KEY)return fallback();
+    try{
+        const url=new URL('https://api.openweathermap.org/data/2.5/forecast');
+        url.search=new URLSearchParams({q:city+',IN',appid:WEATHER_API_KEY,units:'metric'});
+        const response=await fetch(url,{signal:AbortSignal.timeout(4500)});
+        if(!response.ok)return fallback();
+        const data=await response.json();
+        if(!data.list?.length)return fallback();
+        res.json({...data,source:'OpenWeather'});
+    }catch{return fallback();}
 });
 
 // Protected User Data Routes
@@ -88,7 +95,7 @@ app.post('/api/user/results', verifyToken, async (req, res) => {
     const userId = req.user.uid;
     const resultData = req.body;
     try {
-        const docRef = await db.collection('userResults').doc(userId).collection('results').add(resultData);
+        const docRef = await admin.firestore().collection('userResults').doc(userId).collection('results').add(resultData);
         res.status(201).send({ id: docRef.id });
     } catch (error) {
         console.error("Error saving user results:", error);
@@ -99,7 +106,7 @@ app.post('/api/user/results', verifyToken, async (req, res) => {
 app.get('/api/user/results', verifyToken, async (req, res) => {
     const userId = req.user.uid;
     try {
-        const snapshot = await db.collection('userResults').doc(userId).collection('results').orderBy('timestamp', 'desc').get();
+        const snapshot = await admin.firestore().collection('userResults').doc(userId).collection('results').orderBy('timestamp', 'desc').get();
         const results = [];
         snapshot.forEach(doc => {
             results.push({ id: doc.id, data: doc.data() });
@@ -112,7 +119,5 @@ app.get('/api/user/results', verifyToken, async (req, res) => {
 });
 
 // --- Start the Server ---
-app.listen(port, () => {
-    console.log(`Server is running at http://localhost:${port}`);
-});
-
+if (require.main === module) app.listen(port);
+module.exports = app;
