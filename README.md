@@ -4,12 +4,6 @@
 
 How much would a wetter year change a rice harvest in Tamil Nadu? Croplytics compares historical rainfall scenarios, soil suitability, water requirements and budgets for Indian farms in 11 languages. It is an exploratory prototype.
 
-## How it started
-
-Croplytics began as **Grainwala**, a project by **Team IDEA ENGINE** at SRM Institute of Science and Technology, Vadapalani Campus, Chennai. The campus nominated the six-member team for **Smart India Hackathon 2025**. The team took on problem **SIH25044**, *AI-Powered Crop Yield Prediction and Optimization*.
-
-After the hackathon project, team member **Venkat Vishal Guddanti** continued developing the prototype as Croplytics. Version 3.0 lets you change one assumption at a time and see what happens to harvest estimates, water needs and potential returns. The example below shows why those numbers can move in different directions.
-
 ## Try it in 60 seconds
 
 Select **Try a sample farm** and find **Rice (Paddy)**. Compare **Typical** and **Wet** for the two-acre Chennai example. These are rounded results from the bundled data with June planting and zero irrigation.
