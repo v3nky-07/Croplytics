@@ -1,6 +1,6 @@
 # Farmetrics 3.0
 
-[Open Farmetrics](https://grainwala.vercel.app/) · [Model results](model/evaluation.json) · [Automated checks](https://github.com/v3nky-07/Grainwala/actions)
+[Open Farmetrics](https://grainwala.vercel.app/) · [Model results](model/evaluation.json) · [Automated checks](https://github.com/v3nky-07/Farmetrics/actions)
 
 How much would a wetter year change a rice harvest in Tamil Nadu? Farmetrics compares historical rainfall scenarios, soil suitability, water requirements and budgets for Indian farms in 11 languages. It is an exploratory prototype.
 

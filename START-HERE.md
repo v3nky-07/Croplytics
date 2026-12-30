@@ -18,7 +18,7 @@ Use these commands once. They create a folder named Farmetrics under your Window
 
 ```powershell
 Set-Location $HOME
-git clone --branch development/farmetrics-3.0 --single-branch https://github.com/v3nky-07/Grainwala.git Farmetrics
+git clone --branch development/farmetrics-3.0 --single-branch https://github.com/v3nky-07/Farmetrics.git Farmetrics
 Set-Location Farmetrics
 git branch --show-current
 git status
@@ -111,7 +111,7 @@ git push -u origin venky/first-ui-change
 
 Sign in through the GitHub browser prompt if asked. Never paste passwords or access tokens into chat. Only the file you staged is included. Check the displayed diff for private information before committing. If a staged file was a mistake, use git restore --staged followed by the filename. This keeps the edit on disk.
 
-Open [GitHub pull requests](https://github.com/v3nky-07/Grainwala/pulls). Pick **New pull request** and set **base** to **development/farmetrics-3.0** and **compare** to **venky/first-ui-change**. Review Files changed. When Vercel finishes, compare the commit ID in Deployments with the short ID in git log. Use Visit to view the correct preview. Merge your practice change only when you want it in the shared preview.
+Open [GitHub pull requests](https://github.com/v3nky-07/Farmetrics/pulls). Pick **New pull request** and set **base** to **development/farmetrics-3.0** and **compare** to **venky/first-ui-change**. Review Files changed. When Vercel finishes, compare the commit ID in Deployments with the short ID in git log. Use Visit to view the correct preview. Merge your practice change only when you want it in the shared preview.
 
 ## 5. Start your next work session
 
