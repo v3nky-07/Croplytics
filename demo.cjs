@@ -37,9 +37,9 @@ const server=http.createServer(async(req,res)=>{
         res.setHeader('Content-Type',types[file.split('.').pop()]);
         let body=fs.readFileSync(path.join(root,file));
         if(file==='index.html')body=body.toString().replace(/<script type="module">[\s\S]*?<\/script>/,stub)
-          .replace(/<link[^>]*fonts\.(?:google|gstatic)[^>]*>/g,'').replace('FARMETRICS &nbsp; / &nbsp; 03',connected?'FARMETRICS · ONLINE':'FARMETRICS · DEMO');
+          .replace(/<link[^>]*fonts\.(?:google|gstatic)[^>]*>/g,'').replace('CROPLYTICS &nbsp; / &nbsp; 03',connected?'CROPLYTICS · ONLINE':'CROPLYTICS · DEMO');
         res.end(body);
     }catch{res.writeHead(400);res.end();}
 });
-if(require.main===module)server.listen(3000,'127.0.0.1',()=>console.log('Farmetrics demo  http://127.0.0.1:3000'));
+if(require.main===module)server.listen(3000,'127.0.0.1',()=>console.log('Croplytics demo  http://127.0.0.1:3000'));
 module.exports=server;

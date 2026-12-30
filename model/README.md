@@ -1,4 +1,4 @@
-# Farmetrics rainfall scenarios
+# Croplytics rainfall scenarios
 
 For exploring historical state averages only. A farm's yield can differ substantially. The yield model lacks farm trials, sowing dates, crop varieties, irrigation schedules, pest pressure and market forecasts. Planting month and irrigation enter the separate water calculation. The weather card is independent of the model.
 
@@ -24,7 +24,7 @@ The website loads the resulting public/model.json. No training or Python runtime
 
 Train through 2016, evaluate 126 later state-crop-years. Pooled mean absolute errors in tonnes per hectare were 4.29 for the full historical mean, 3.44 for ridge with median rainfall, and 2.79 for the most recent five-observation average. These comparisons informed the choice of baseline. A retrospective check selecting the nearest rainfall scenario using realized annual rainfall gave 2.76. That information would be unavailable in advance. The small difference does not establish a predictive improvement. No independent farm-level accuracy has been established. Large-yield crops have disproportionate impact on this metric.
 
-## Farmetrics 2.0 planning assumptions
+## Croplytics 2.0 planning assumptions
 
 The annual control now uses common state rainfall amounts so all crops on the same farm see the same rainfall. To reproduce public/rain.json, download [the historical subdivision series](https://github.com/rajiv8/Rainfall-Prediction/blob/master/rainfall%20in%20india%201901-2015.csv) as rain.csv and run `python model/rain.py rain.csv > public/rain.json`. The file is the 1901–2015 third-party rainfall compilation, Git blob 51328d6d2fa4c96715622987450bba9044cf4894. Verify reuse rights before wider use. No individual farm records are included.
 
